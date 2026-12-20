@@ -1,1 +1,8 @@
-{"versionCode":14,"versionName":"1.13","apkUrl":"https://github.com/italam-english/italam-english/releases/latest/download/italam-english.apk","apkSha256":"de498950c5e82c366605accd02434f3554806d9831ff8a26fbe28b973c76d755","apkSize":26937562,"notes":"الجديد في v1.13: «التحقق من التحديثات» بيرد برسالة Toast."}
+{
+ "versionCode": 15,
+ "versionName": "1.14",
+ "apkUrl": "https://github.com/italam-english/italam-english/releases/latest/download/italam-english.apk",
+ "apkSha256": "466727714243e84346d96da6993d062e41396c233becc9295796463fd31f3fe8",
+ "apkSize": 26937562,
+ "notes": "الجديد في v1.14: «جاري التحقق...» ونتيجة الفحص بيظهروا في رسالة واحدة جوه التطبيق — «انت على أحدث إصدار» أو تنبيه لو الاتصال فشل."
+}

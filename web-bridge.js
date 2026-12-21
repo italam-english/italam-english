@@ -32,3 +32,25 @@
     }
   };
 })();
+
+/* زر «حمّل للأندرويد» في الصفحة الرئيسية (نسخة الويب بس) */
+(function () {
+  function insert() {
+    var app = document.getElementById('app');
+    if (!app) return;
+    if (document.getElementById('apk-cta')) return;
+    if (!app.querySelector('.hero')) return;
+    var tpl = document.getElementById('apk-cta-tpl');
+    if (!tpl) return;
+    var anchor = app.querySelector('.search') || app.querySelector('.hero');
+    if (!anchor || !anchor.parentNode) return;
+    anchor.parentNode.insertBefore(tpl.content.cloneNode(true), anchor.nextSibling);
+  }
+  function start() {
+    insert();
+    var app = document.getElementById('app');
+    if (app && window.MutationObserver) new MutationObserver(insert).observe(app, { childList: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();

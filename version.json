@@ -1,8 +1,8 @@
 {
- "versionCode": 16,
- "versionName": "1.15",
+ "versionCode": 17,
+ "versionName": "1.16",
  "apkUrl": "https://github.com/italam-english/italam-english/releases/latest/download/italam-english.apk",
- "apkSha256": "8072bc3ce6a5b46d59553a54746b7c534c0c18e247f50f8b0999cd58346bc9bd",
- "apkSize": 26937562,
- "notes": "الجديد في v1.15: صفحة «معلومات عنا» وصفحة «تواصل معنا» بشكل جديد — كروت وأيقونات، هاتف وواتساب وإيميل وفيسبوك بضغطة واحدة."
+ "apkSha256": "fbd7cd65b8f5ec9f7300c5103467a98b11f6015bbb05fd0cfdceb079ec53603f",
+ "apkSize": 86417343,
+ "notes": "الجديد في v1.16: التطبيق بقى فيه ١٠ آلاف كلمة/جملة بمعنى عربي ونطق صوتي لكل واحدة."
 }

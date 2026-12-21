@@ -1,5 +1,5 @@
 /* service worker: يخزّن واجهة التطبيق أول مرة، والصوت عند الطلب */
-var CACHE = 'italam-v116d';
+var CACHE = 'italam-v116e';
 var SHELL = [
   './', './index.html', './style.css', './config.js', './tips.js', './data.js',
   './data2.js', './curriculum.js', './analytics.js', './app.js', './web-bridge.js',
@@ -29,13 +29,17 @@ self.addEventListener('fetch', function (e) {
     }));
     return;
   }
+  /* واجهة التطبيق: من الشبكة الأول عشان التحديثات تبان فورًا، ومن الكاش لما النت يقطع */
   e.respondWith(caches.open(CACHE).then(function (c) {
-    return c.match(req).then(function (hit) {
-      var net = fetch(req).then(function (res) {
-        if (res && res.status === 200 && res.type === 'basic') c.put(req, res.clone());
-        return res;
-      }).catch(function () { return hit; });
-      return hit || net;
+    return fetch(req).then(function (res) {
+      if (res && res.status === 200 && res.type === 'basic') c.put(req, res.clone());
+      return res;
+    }).catch(function () {
+      return c.match(req).then(function (hit) {
+        if (hit) return hit;
+        if (req.mode === 'navigate') return c.match('./index.html');
+        return hit;
+      });
     });
   }));
 });

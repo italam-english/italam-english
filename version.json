@@ -1,8 +1,8 @@
 {
- "versionCode": 15,
- "versionName": "1.14",
+ "versionCode": 16,
+ "versionName": "1.15",
  "apkUrl": "https://github.com/italam-english/italam-english/releases/latest/download/italam-english.apk",
- "apkSha256": "466727714243e84346d96da6993d062e41396c233becc9295796463fd31f3fe8",
+ "apkSha256": "8072bc3ce6a5b46d59553a54746b7c534c0c18e247f50f8b0999cd58346bc9bd",
  "apkSize": 26937562,
- "notes": "الجديد في v1.14: «جاري التحقق...» ونتيجة الفحص بيظهروا في رسالة واحدة جوه التطبيق — «انت على أحدث إصدار» أو تنبيه لو الاتصال فشل."
+ "notes": "الجديد في v1.15: صفحة «معلومات عنا» وصفحة «تواصل معنا» بشكل جديد — كروت وأيقونات، هاتف وواتساب وإيميل وفيسبوك بضغطة واحدة."
 }

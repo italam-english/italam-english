@@ -206,8 +206,20 @@
     '</div>';
   }
 
+  /* توحيد الحروف العربية قبل البحث: أ إ آ ا / ة ه / ى ي / بدون تشكيل أو تطويل */
+  var AR_MAP = { '\u0623': '\u0627', '\u0625': '\u0627', '\u0622': '\u0627',
+                 '\u0671': '\u0627', '\u0629': '\u0647', '\u0649': '\u064A',
+                 '\u0624': '\u0648', '\u0626': '\u064A' };
+  function normSearch(s) {
+    if (s === null || s === undefined) return '';
+    s = String(s).toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, '');
+    var out = '', i, c;
+    for (i = 0; i < s.length; i++) { c = s.charAt(i); out += (AR_MAP[c] || c); }
+    return out.replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  }
+
   function renderHome() {
-    var q = state.q.trim().toLowerCase();
+    var q = normSearch(state.q);
     var html = '' +
       '<div class="appbar">' +
         '<div class="logo"><span>إتعلم</span><span class="en">English</span></div>' +
@@ -243,13 +255,18 @@
         }
         for (var j = 0; j < tflat.length; j++) {
           var it = tflat[j];
-          var w = it.w.toLowerCase(), ar = it.a.toLowerCase();
-          var hay = w + ' ' + ar + ' ' + (it.h || '').toLowerCase()
-                  + ' ' + (it.o || '').toLowerCase() + ' ' + (it.oa || '').toLowerCase();
+          var w = normSearch(it.w), ar = normSearch(it.a);
+          var hay = w + ' ' + ar + ' ' + normSearch(it.h || '')
+                  + ' ' + normSearch(it.o || '') + ' ' + normSearch(it.oa || '');
           if (hay.indexOf(q) === -1) continue;
-          var score = w.indexOf(q) === 0 ? 0
-                    : w.indexOf(' ' + q) !== -1 ? 1
-                    : ar.indexOf(q) === 0 ? 2 : 3;
+          var wWhole = (' ' + w + ' ').indexOf(' ' + q + ' ') !== -1;
+          var arWhole = (' ' + ar + ' ').indexOf(' ' + q + ' ') !== -1;
+          var score = w === q ? 0
+                    : w.indexOf(q) === 0 ? 1
+                    : wWhole ? 2
+                    : ar === q ? 3
+                    : arWhole ? 4
+                    : ar.indexOf(q) === 0 ? 5 : 6;
           hits.push({ item: it, topic: (tlab ? tlab[j] : t.title), score: score, i: i, j: j, tid: t.id, idx: j, pair: !!t.pair });
         }
       }
@@ -258,9 +275,16 @@
           var gr = CURR.grades[gi];
           for (var gj = 0; gj < gr.items.length; gj++) {
             var g = gr.items[gj];
-            var gw = g.w.toLowerCase(), ga = g.a.toLowerCase();
+            var gw = normSearch(g.w), ga = normSearch(g.a);
             if ((gw + ' ' + ga).indexOf(q) === -1) continue;
-            var gs = gw.indexOf(q) === 0 ? 0 : gw.indexOf(' ' + q) !== -1 ? 1 : ga.indexOf(q) === 0 ? 2 : 3;
+            var gwWhole = (' ' + gw + ' ').indexOf(' ' + q + ' ') !== -1;
+            var gaWhole = (' ' + ga + ' ').indexOf(' ' + q + ' ') !== -1;
+            var gs = gw === q ? 0
+                   : gw.indexOf(q) === 0 ? 1
+                   : gwWhole ? 2
+                   : ga === q ? 3
+                   : gaWhole ? 4
+                   : ga.indexOf(q) === 0 ? 5 : 6;
             hits.push({ item: g, topic: gr.title, score: gs + 0.5, i: TOPICS.length + gi, j: gj, tid: gr.id, idx: gj, pair: false });
           }
         }
@@ -440,7 +464,7 @@
         '<h4>عنوان الإنترنت والموقع التقريبي</h4><p>PostHog بيسجّل عنوان الإنترنت (IP) اللي بتوصل منه الأحداث، وممكن يحدد منه منطقة أو مدينة تقريبية. التطبيق نفسه مش بيطلب صلاحية الموقع ولا بيجمع إحداثيات GPS. التطبيق مش بيطلب اسمك أو إيميلك أو رقم موبايلك أو جهات اتصالك.</p>' +
         '<h4>الروابط الخارجية</h4><p>لو فتحت رابط من التطبيق، زي فيسبوك أو يوتيوب أو تيك توك، الموقع أو التطبيق الخارجي بيتعامل مع بياناتك حسب سياسة الخصوصية بتاعته.</p>' +
         '<h4>التواصل</h4><p>لو عندك سؤال عن الخصوصية أو البيانات، تقدر تتواصل على gimypop2@gmail.com أو 01011003605.</p>' +
-        '<p class="doc-meta">الإصدار 1.15 | ديسمبر 2026</p>'
+        '<p class="doc-meta">الإصدار 1.17 | ديسمبر 2026</p>'
     },
     terms: {
       title: 'اتفاقية الاستخدام',

@@ -5,6 +5,8 @@ window.APP_CONFIG = {
   posthogKey: "",
   posthogHost: "https://us.i.posthog.com",
   tagline: "تعلّم ترجمة الكلمات وطريقة النطق الصحيحة",
+  /* لينك المشاركة: بيتغيّر مكان واحد بس لما يبقى فيه لينك جوجل بلاي */
+  shareUrl: "https://github.com/italam-english/italam-english/releases/latest/download/italam-english.apk",
 
   social: {
     facebook: "https://www.facebook.com/share/1A7QT3Qq2f/",

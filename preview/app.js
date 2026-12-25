@@ -692,6 +692,47 @@
     });
   }
 
+  /* ١.١٨: «شارك التطبيق» — Web Share، ولو مش متاح ينسخ اللينك */
+  function copyShareLink(url) {
+    function done() { toast('اتنسخ اللينك'); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = url; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      try { ta.select(); ta.setSelectionRange(0, url.length); } catch (e) {}
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      if (ta.parentNode) ta.parentNode.removeChild(ta);
+      toast(ok ? 'اتنسخ اللينك' : url);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  var shareBtn = document.getElementById('menu-share');
+  if (shareBtn) {
+    shareBtn.addEventListener('click', function () {
+      toggleMenu(false);
+      var url = CFG.shareUrl || location.href;
+      var line = (CFG.appName || 'إتعلم English') + ' — ' + (CFG.tagline || '');
+      if (window.AndroidShare && typeof window.AndroidShare.share === 'function') {
+        try { if (window.AndroidShare.share(line, url)) return; } catch (e) {}
+      }
+      if (navigator.share) {
+        try {
+          var p = navigator.share({ title: CFG.appName || 'إتعلم English', text: line, url: url });
+          if (p && p.catch) p.catch(function () {});
+          return;
+        } catch (e) {}
+      }
+      copyShareLink(url);
+    });
+  }
+
   (function () {
     var tries = 0;
     function ping() {

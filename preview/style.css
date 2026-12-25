@@ -332,3 +332,56 @@ button{font-family:inherit;cursor:pointer}
 .ct-row.ct-wa .vl{opacity:.95}
 .ct-row.ct-wa .go{color:rgba(255,255,255,.85)}
 .ct-foot{margin:16px 2px 4px;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.7}
+
+/* ---------- شاشة البداية: سطر المطوّر في آخر الشاشة ---------- */
+.sp-dev{
+  position:absolute; left:0; right:0;
+  bottom:calc(16px + env(safe-area-inset-bottom));
+  text-align:center; line-height:1.7;
+}
+.sp-dev .k{font-size:11.5px; color:#9FADB2}
+.sp-dev .n{font-size:13px; color:#33505A; font-weight:700}
+
+/* ---------- ١.١٨: شاشة الموافقة على سياسة الخصوصية (أول مرة بس) ---------- */
+#pp-gate{
+  position:fixed; inset:0; z-index:10000;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(180deg,#FFF9F1 0%,#FFEEDB 100%);
+  padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+  transition:opacity .25s ease;
+}
+#pp-gate.hide{opacity:0; pointer-events:none}
+#pp-gate .pp-card{
+  width:100%; max-width:380px; background:#fff;
+  border:1px solid #F4DFC4; border-radius:22px;
+  padding:22px 20px 18px; text-align:center;
+  box-shadow:0 12px 34px rgba(180,110,20,.14);
+}
+#pp-gate .pp-ico{
+  width:54px; height:54px; margin:0 auto 10px; border-radius:16px;
+  background:linear-gradient(180deg,#FFF1DE 0%,#FFE3C0 100%);
+  display:flex; align-items:center; justify-content:center;
+}
+#pp-gate .pp-ico svg{width:28px; height:28px; fill:#D97706}
+#pp-gate h1{margin:0 0 3px; font-size:19.5px; color:#7A3E00}
+#pp-gate .pp-sub{margin:0 0 16px; font-size:12.5px; color:#A0713F}
+#pp-gate ul{list-style:none; margin:0 0 18px; padding:0; text-align:right}
+#pp-gate li{
+  position:relative; padding:0 18px 0 0; margin:0 0 11px;
+  font-size:13.5px; line-height:1.85; color:#3B4A52;
+}
+#pp-gate li:before{
+  content:""; position:absolute; right:2px; top:10px;
+  width:6px; height:6px; border-radius:50%; background:#F08A24;
+}
+#pp-ok{
+  width:100%; border:0; border-radius:14px; padding:14px;
+  font-size:15.5px; font-weight:800; color:#fff;
+  background:linear-gradient(180deg,#F59E30 0%,#D97706 100%);
+  box-shadow:0 6px 16px rgba(217,119,6,.30);
+}
+#pp-ok:active{transform:translateY(1px)}
+#pp-gate .pp-link{
+  display:inline-block; margin-top:13px; font-size:12.5px;
+  color:#B45309; text-decoration:underline;
+}

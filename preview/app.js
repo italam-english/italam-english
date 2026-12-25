@@ -72,6 +72,34 @@
     if (go) go.addEventListener('click', hide);
   })();
 
+  /* ١.١٨: شاشة موافقة على سياسة الخصوصية — بتظهر أول مرة بس (ملاحظة مراجع هواوي) */
+  (function () {
+    var KEY = 'pp_ok_118';
+    try { if (localStorage.getItem(KEY) === '1') return; } catch (e) { return; }
+    var ov = document.createElement('div');
+    ov.id = 'pp-gate';
+    ov.innerHTML =
+      '<div class="pp-card">' +
+        '<div class="pp-ico"><svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v2H9V7a3 3 0 0 1 3-3zm0 9a2 2 0 0 1 1 3.73V19a1 1 0 0 1-2 0v-2.27A2 2 0 0 1 12 13z"/></svg></div>' +
+        '<h1>قبل ما تبدأ</h1>' +
+        '<div class="pp-sub">سياسة الخصوصية — إتعلم English</div>' +
+        '<ul>' +
+          '<li>التطبيق مش بيجمع أي بيانات شخصية عنك، ومش بيطلب منك حساب.</li>' +
+          '<li>مفيش إحصائيات ولا تتبّع ولا إعلانات.</li>' +
+          '<li>التطبيق شغال أوفلاين. الإنترنت بيتستخدم بس عشان يسأل لو فيه نسخة أحدث.</li>' +
+          '<li>أي حاجة بتتحفظ على جهازك، زي آخر موضوع فتحته، مش بتتبعت لأي مكان.</li>' +
+        '</ul>' +
+        '<button id="pp-ok">موافق</button>' +
+        '<a class="pp-link" href="privacy.html">اقرأ السياسة الكاملة</a>' +
+      '</div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#pp-ok').addEventListener('click', function () {
+      try { localStorage.setItem(KEY, '1'); } catch (e) {}
+      ov.classList.add('hide');
+      setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 280);
+    });
+  })();
+
   var SPEAKER = '<svg viewBox="0 0 24 24"><path d="M4 9.5v5a1 1 0 0 0 1 1h3l4.3 3.4a1 1 0 0 0 1.7-.8V5.9a1 1 0 0 0-1.7-.8L8 8.5H5a1 1 0 0 0-1 1z"/><path d="M17.2 8.4a1 1 0 0 1 1.4 0 5 5 0 0 1 0 7.1 1 1 0 0 1-1.4-1.4 3 3 0 0 0 0-4.3 1 1 0 0 1 0-1.4z"/></svg>';
   var BACK = '<svg viewBox="0 0 24 24"><path d="M9.3 5.3a1 1 0 0 1 0 1.4L4.4 11.6H20a1 1 0 0 1 0 2H4.4l4.9 4.9a1 1 0 1 1-1.4 1.4l-6.3-6.3a1 1 0 0 1 0-1.4l6.3-6.3a1 1 0 0 1 1.4 0z" transform="scale(-1,1) translate(-24,0)"/></svg>';
 

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0E8F86">
+<title>إتعلم English</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="إتعلم English">
+<style>
+.apkcta{margin:14px 16px 0; background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px 15px; box-shadow:0 6px 18px rgba(16,45,50,.08); display:flex; flex-direction:column; gap:9px}
+.apkcta a{display:flex; align-items:center; justify-content:center; gap:9px; background:linear-gradient(180deg,#14B8A6 0%,#0E8F86 100%); color:#fff; text-decoration:none; font-weight:800; font-size:15.5px; border-radius:14px; padding:13px 16px; box-shadow:0 6px 14px rgba(14,143,134,.28)}
+.apkcta a:active{transform:translateY(1px)}
+.apkcta a svg{width:19px; height:19px; fill:#fff; flex:0 0 auto}
+.apkcta .hint{font-size:12px; color:var(--muted); text-align:center; line-height:1.65}
+.sp-dev{margin-top:16px; text-align:center; line-height:1.75}
+.sp-dev .k{font-size:11.5px; color:#9FADB2}
+.sp-dev .n{font-size:13px; color:#33505A; font-weight:700}
+</style>
+</head>
+<body>
+<div id="splash">
+  <span class="sp-ver" id="sp-ver"></span>
+  <div class="sp-wrap">
+    <img class="sp-logo" src="logo.png" alt="إتعلم English">
+    <div class="sp-tip" id="sp-tip"></div>
+    <div class="sp-dev"><div class="k">برمجة وتطوير</div><div class="n">جمال عبدالحميد</div></div>
+    <div class="sp-progress"><div class="sp-bar" id="sp-bar"></div></div>
+    <div class="sp-btnwrap"><button class="sp-go" id="sp-go">اضغط للاستمرار</button></div>
+  </div>
+</div>
+<template id="apk-cta-tpl">
+  <div class="apkcta" id="apk-cta">
+    <a href="https://github.com/italam-english/italam-english/releases/latest/download/italam-english.apk" rel="noopener">
+      <svg viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 0 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 1.4-1.4L11 13.6V4a1 1 0 0 1 1-1zM4 19a1 1 0 0 1 1-1h14a1 1 0 0 1 0 2H5a1 1 0 0 1-1-1z"/></svg>
+      <span>حمّل للأندرويد (APK)</span>
+    </a>
+    <div class="hint">حمّل التطبيق على موبايلك — أسرع، والنطق يعمل بدون إنترنت.</div>
+  </div>
+</template>
+<main id="app"></main>
+
+<div id="menu" class="menu">
+  <div class="menu-bg" id="menu-bg"></div>
+  <div class="menu-sheet">
+    <div class="menu-grab"></div>
+    <div class="menu-title">المزيد</div>
+    <button class="menu-item" data-go="#/t/curriculum"><span class="mi">🎒</span><span>المناهج الدراسية</span></button>
+    <button class="menu-item" data-go="#/privacy"><span class="mi">🔒</span><span>سياسة الخصوصية</span></button>
+    <button class="menu-item" data-go="#/terms"><span class="mi">📄</span><span>اتفاقية الاستخدام</span></button>
+    <button class="menu-item" data-go="#/about"><span class="mi">ℹ️</span><span>معلومات عنا</span></button>
+    <button class="menu-item" data-go="#/contact"><span class="mi">✉️</span><span>تواصل معنا</span></button>
+    <button class="menu-item" id="menu-check"><span class="mi">⬆️</span><span>التحقق من التحديثات</span></button>
+  </div>
+</div>
+
+<nav id="bar" class="bar">
+  <div class="bar-social">
+    <button class="soc" id="btn-facebook" aria-label="فيسبوك">
+      <svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.7l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z"/></svg>
+    </button>
+    <button class="soc" id="btn-youtube" aria-label="يوتيوب">
+      <svg viewBox="0 0 24 24"><path d="M23 12s0-3.2-.4-4.7c-.2-.8-.9-1.5-1.7-1.7C19.4 5.2 12 5.2 12 5.2s-7.4 0-8.9.4c-.8.2-1.5.9-1.7 1.7C1 8.8 1 12 1 12s0 3.2.4 4.7c.2.8.9 1.5 1.7 1.7 1.5.4 8.9.4 8.9.4s7.4 0 8.9-.4c.8-.2 1.5-.9 1.7-1.7.4-1.5.4-4.7.4-4.7zM9.8 15.3V8.7l6.2 3.3-6.2 3.3z"/></svg>
+    </button>
+    <button class="soc" id="btn-tiktok" aria-label="تيك توك">
+      <svg viewBox="0 0 24 24"><path d="M16.6 5.8a5 5 0 0 1-2.9-2.6h-2.9v11.4a2.5 2.5 0 1 1-1.8-2.4V9.3a5.4 5.4 0 1 0 4.7 5.3V9.6a7.8 7.8 0 0 0 4.3 1.3V8a4.9 4.9 0 0 1-1.4-2.2z"/></svg>
+    </button>
+  </div>
+  <button class="support-btn" id="btn-support">
+    <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.3-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.3 12c-1.8 4.4-9.3 9-9.3 9z"/></svg>
+    <span>دعم المطور</span>
+  </button>
+</nav>
+
+<script src="web-bridge.js"></script>
+<script src="config.js"></script>
+<script src="tips.js"></script>
+<script src="data.js"></script>
+<script src="curriculum.js"></script>
+<script src="data2.js"></script>
+<script src="analytics.js"></script>
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

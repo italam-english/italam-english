@@ -4,6 +4,9 @@
   var CURR = window.CURRICULUM || null;
   var app = document.getElementById('app');
   var state = { q: '' };
+  /* زرار الشعار اللي بيتحط في هيدر كل شاشة ويرجّع للرئيسية */
+  var LOGO_HTML = '<button class="logo logo-sm" id="logo-home" data-go="#/" aria-label="الرئيسية">' +
+    '<span>إتعلم</span><span class="en">English</span></button>';
 
   /* splash: light page, ~2s progress bar, then a continue button.
      The app is already rendered underneath, so the wait costs nothing. */
@@ -1045,7 +1048,7 @@
       hits.sort(function (x, y) {
         return x.score - y.score || x.i - y.i || x.j - y.j;
       });
-      html += '<div class="section-head"><h2>نتايج البحث</h2><span>' + hits.length + ' كلمة</span></div>';
+      html += '<div class="section-head res-head"><h2>نتايج البحث</h2><span>' + hits.length + ' كلمة</span>' + LOGO_HTML + '</div>';
       if (!hits.length) {
         html += '<div class="empty">مفيش كلمة بالبحث ده.<br>جرّب تكتب أول حرفين بس.</div>';
       } else {
@@ -1341,8 +1344,6 @@
   }
 
   /* ============ الشعار زرار: يرجّع للرئيسية من أي شاشة ============ */
-  var LOGO_HTML = '<button class="logo logo-sm" id="logo-home" data-go="#/" aria-label="الرئيسية">' +
-    '<span>إتعلم</span><span class="en">English</span></button>';
   function goHome() {
     state.q = '';
     var h = (location.hash || '#/').replace(/^#/, '');

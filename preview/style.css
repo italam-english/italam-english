@@ -533,3 +533,8 @@ button{font-family:inherit;cursor:pointer}
 .setprev .lbl{font-size:11px; font-weight:800; color:#0B6F68}
 .setprev .w{font-size:17px; font-weight:800; direction:ltr; text-align:right; margin-top:6px}
 .setprev .a{font-size:13px; color:#3C5560; margin-top:2px}
+.revsec{
+  flex:1; border:1px solid var(--line); background:#F7FAFA; color:var(--ink);
+  border-radius:15px; padding:14px; font-family:inherit; font-size:14px; font-weight:800;
+}
+.revsec:active{transform:translateY(1px)}

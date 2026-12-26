@@ -553,7 +553,7 @@
   function wotdCard() {
     var rec = wotdToday();
     if (!rec) return '';
-    return '<div class="wotd" id="wotd-card" data-speak="' + esc(rec.s || rec.w) + '" data-audio="' + esc(rec.au || '') + '">' +
+    return '<div class="wotd" id="wotd-card" data-go="#/today" data-speak="' + esc(rec.s || rec.w) + '" data-audio="' + esc(rec.au || '') + '">' +
       '<div class="wotd-head"><span class="wi">☀️</span><span>كلمة اليوم</span><span class="wd">' + esc(todayLabel()) + '</span></div>' +
       '<div class="wotd-body">' +
         '<div class="txt">' +
@@ -701,6 +701,32 @@
     toast(now ? 'اتحفظت في المحفوظات' : 'اتشالت من المحفوظات');
     var h = (location.hash || '').replace(/^#/, '');
     if (h === '/saved' && !now) renderSaved();
+    if (h === '/today') renderToday();
+  }
+
+  /* ============ ١.١٨: شاشة كلمة اليوم (بتفتح من الإشعار في التطبيق) ============ */
+  function renderToday() {
+    var rec = wotdToday();
+    if (!rec) { location.hash = '#/'; return; }
+    var on = isSaved(rec.k);
+    var html = '<div class="thead">' +
+      '<button class="back" data-go="#/" aria-label="رجوع">' + BACK + '</button>' +
+      '<div><div class="tt">كلمة اليوم</div><div class="st">' + esc(todayLabel()) + '</div></div>' +
+      '</div><div class="revwrap">' +
+      '<div class="revcard">' +
+        '<div class="ren">' + esc(rec.w) + '</div>' +
+        '<div class="rar">' + esc(rec.a) + '</div>' +
+        (rec.t ? '<div class="rtr">' + esc(rec.t) + '</div>' : '') +
+        (rec.h ? '<div class="rhint">' + esc(rec.h) + '</div>' : '') +
+        '<button class="spk" data-playrec="' + esc(JSON.stringify(rec)) + '" aria-label="اسمع النطق">' + SPEAKER + '</button>' +
+      '</div>' +
+      '<div class="revacts">' +
+        '<button class="revnext" data-fav="' + esc(JSON.stringify(rec)) + '">' + (on ? 'محفوظة ✓' : 'احفظ الكلمة') + '</button>' +
+        '<button class="revsec" data-share="' + esc(JSON.stringify(rec)) + '">مشاركة كصورة</button>' +
+      '</div>' +
+      (rec.tp ? '<div class="savednote">من موضوع: ' + esc(rec.tp) + '</div>' : '') +
+      '</div>';
+    app.innerHTML = html;
   }
 
   /* ============ ١.١٨: إعدادات إشعار كلمة اليوم ============ */
@@ -1181,6 +1207,7 @@
     else if (h === '/saved') renderSaved();
     else if (h === '/review') renderReview();
     else if (h === '/wotd') renderWotd();
+    else if (h === '/today') renderToday();
     else if (h === '/support') renderSupport();
     else if (h === '/privacy' || h === '/terms' || h === '/about') renderDoc(h.slice(1));
     else if (h === '/contact') renderContact();

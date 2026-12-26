@@ -290,7 +290,17 @@
   }
 
   /* ============ ١.١٨: مشاركة الكلمة كصورة (الكارت بيتولّد على الجهاز) ============ */
-  var CARD_FONT = '"Noto Sans Arabic","Noto Naskh Arabic","Segoe UI",Roboto,sans-serif';
+  var CARD_FONT = '"Cairo","Noto Sans Arabic","Noto Naskh Arabic","Segoe UI",Roboto,sans-serif';
+  /* الخط لازم يكون متحمّل قبل رسم الكارت على الـcanvas، وإلا الكارت بيطلع بخط تاني */
+  function ensureCardFont() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    var weights = [500, 600, 700, 800], i, jobs = [];
+    for (i = 0; i < weights.length; i++) {
+      try { jobs.push(document.fonts.load(weights[i] + ' 40px "Cairo"', 'إتعلم English')); } catch (e) {}
+    }
+    jobs.push(document.fonts.load('400 20px "Cairo"', 'opportunity فرصة'));
+    return Promise.all(jobs).catch(function () {});
+  }
   function roundRect(c, x, y, w, h, r) {
     c.beginPath();
     c.moveTo(x + r, y);
@@ -492,6 +502,9 @@
     downloadCard(rec, url);
   }
   function showShareCard(rec) {
+    ensureCardFont().then(function () { drawShareCard(rec); });
+  }
+  function drawShareCard(rec) {
     var url;
     try { url = buildWordCard(rec); } catch (e) { toast('مش قادر أعمل الكارت'); return; }
     var m = document.getElementById('shm');

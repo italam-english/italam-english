@@ -974,7 +974,7 @@
     var qA = stripAl(q);
     var html = '' +
       '<div class="appbar">' +
-        '<div class="logo"><span>إتعلم</span><span class="en">English</span></div>' +
+        '<button class="logo" id="logo-home" data-go="#/" aria-label="الرئيسية"><span>إتعلم</span><span class="en">English</span></button>' +
         '<button class="menu-btn" id="menu-btn" aria-label="المزيد">' +
           '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>' +
         '</button>' +

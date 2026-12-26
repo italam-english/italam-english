@@ -1,5 +1,5 @@
 /* service worker: يخزّن واجهة التطبيق أول مرة، والصوت عند الطلب */
-var CACHE = 'italam-prev118';
+var CACHE = 'italam-prev118c';
 var SHELL = [
   './', './index.html', './style.css', './config.js', './tips.js', './data.js',
   './data2.js', './curriculum.js', './analytics.js', './app.js', './web-bridge.js',

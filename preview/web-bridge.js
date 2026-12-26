@@ -2,12 +2,14 @@
 (function () {
   var cur = null;
   window.AndroidAudio = {
-    play: function (src) {
+    play: function (src, text) {
       if (!src) return false;
       try {
         if (cur) { cur.pause(); cur.currentTime = 0; }
         cur = new Audio(src);
         cur.preload = 'auto';
+        /* لو ملف الصوت مش موجود (كلمة اتضافت بعد تسجيل الأصوات) ننطقها بصوت المتصفح */
+        if (text) cur.onerror = function () { try { window.AndroidTTS.speak(text); } catch (e) {} };
         var p = cur.play();
         if (p && p.catch) p.catch(function () {});
         return true;

@@ -95,6 +95,8 @@
     document.body.appendChild(ov);
     ov.querySelector('#pp-ok').addEventListener('click', function () {
       try { localStorage.setItem(KEY, '1'); } catch (e) {}
+      /* إذن الإشعارات (أندرويد ١٣+) — في الويب مش موجود، فالسطر ده مش بيعمل حاجة */
+      try { if (window.AndroidNotify && typeof window.AndroidNotify.requestPermission === 'function') window.AndroidNotify.requestPermission(); } catch (e) {}
       ov.classList.add('hide');
       setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 280);
     });
@@ -207,9 +209,554 @@
     return dir + topicId + '/' + ('00' + index).slice(-3);
   }
 
-  function wordRow(item, topicName, topicId, index) {
-    var ab = audioBase(topicId, index);
-    var audio = ab ? ab + '.mp3' : '';
+  /* ============ ١.١٨: حفظ الكلمة والمحفوظات (تخزين محلي على الجهاز بس) ============ */
+  var SAVED_KEY = 'italam_saved_118';
+  var STAR = '<svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.9-5.4 2.9 1-6L3.2 9.6l6.1-.9z"/></svg>';
+  var SHARE = '<svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>';
+
+  function loadSaved() {
+    try { var a = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); return (a && a.length !== undefined) ? a : []; }
+    catch (e) { return []; }
+  }
+  function storeSaved(a) { try { localStorage.setItem(SAVED_KEY, JSON.stringify(a)); } catch (e) {} }
+  function savedKey(tid, idx, side) { return String(tid) + '|' + idx + '|' + (side || ''); }
+  function audioFor(tid, idx, side) {
+    var b = audioBase(tid, idx);
+    return b ? b + (side === 'b' ? 'b' : '') + '.mp3' : '';
+  }
+  function isSaved(k) {
+    var a = loadSaved();
+    for (var i = 0; i < a.length; i++) if (a[i] && a[i].k === k) return true;
+    return false;
+  }
+  function toggleSavedRec(rec) {
+    var a = loadSaved(), i;
+    for (i = 0; i < a.length; i++) if (a[i] && a[i].k === rec.k) { a.splice(i, 1); storeSaved(a); return false; }
+    a.push(rec); storeSaved(a); return true;
+  }
+  function updateFavCount() {
+    var el = document.getElementById('fav-count');
+    if (!el) return;
+    var n = loadSaved().length;
+    el.textContent = n ? String(n) : '';
+    if (n) el.classList.remove('hide'); else el.classList.add('hide');
+  }
+  function favHtml(rec) {
+    return '<button class="fav' + (isSaved(rec.k) ? ' on' : '') + '" data-fav="' + esc(JSON.stringify(rec)) + '" aria-label="حفظ الكلمة">' + STAR + '</button>';
+  }
+  function shrHtml(rec) {
+    return '<button class="shr" data-share="' + esc(JSON.stringify(rec)) + '" aria-label="شارك الكلمة كصورة">' + SHARE + '</button>';
+  }
+  function playRec(rec, btn) {
+    if (!rec) return;
+    if (btn) {
+      btn.classList.add('playing');
+      setTimeout(function () { btn.classList.remove('playing'); }, 650);
+    }
+    if (rec.au && window.AndroidAudio && typeof window.AndroidAudio.play === 'function') {
+      try { if (window.AndroidAudio.play(rec.au, rec.s || rec.w)) return; } catch (e) {}
+    }
+    speak(rec.s || rec.w || '', null);
+  }
+
+  /* ============ ١.١٨: مشاركة الكلمة كصورة (الكارت بيتولّد على الجهاز) ============ */
+  var CARD_FONT = '"Noto Sans Arabic","Noto Naskh Arabic","Segoe UI",Roboto,sans-serif';
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r);
+    c.lineTo(x + w, y + h - r); c.arcTo(x + w, y + h, x + w - r, y + h, r);
+    c.lineTo(x + r, y + h); c.arcTo(x, y + h, x, y + h - r, r);
+    c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r);
+    c.closePath();
+  }
+  function wrapLines(c, text, maxW, maxLines) {
+    var words = String(text).split(/\s+/), lines = [], line = '', i;
+    for (i = 0; i < words.length; i++) {
+      if (!words[i]) continue;
+      var test = line ? line + ' ' + words[i] : words[i];
+      if (c.measureText(test).width > maxW && line) {
+        lines.push(line);
+        line = words[i];
+        if (lines.length >= maxLines) { line = ''; break; }
+      } else {
+        line = test;
+      }
+    }
+    if (line && lines.length < maxLines) lines.push(line);
+    return lines;
+  }
+  function cardName(rec) {
+    var base = String(rec && rec.w ? rec.w : 'word').replace(/[^\w\u0600-\u06FF-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
+    return 'italam-english-' + (base || 'word') + '.png';
+  }
+  function buildWordCard(rec) {
+    var W = 1080, H = 1350;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var c = cv.getContext('2d');
+    var g = c.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#12A79B'); g.addColorStop(1, '#08554F');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(255,255,255,.06)';
+    c.beginPath(); c.arc(W - 30, 80, 250, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(10, H - 50, 290, 0, Math.PI * 2); c.fill();
+
+    var x = 72, y = 150, w = W - 144, h = 1050;
+    c.save();
+    c.shadowColor = 'rgba(3,30,28,.30)'; c.shadowBlur = 46; c.shadowOffsetY = 18;
+    roundRect(c, x, y, w, h, 56); c.fillStyle = '#FFFFFF'; c.fill();
+    c.restore();
+
+    var cx = W / 2, innerW = w - 130;
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+
+    /* اسم الموضوع فوق */
+    var label = rec.tp ? String(rec.tp) : 'كلمة إنجليزي';
+    if (label.length > 48) label = label.slice(0, 47) + '…';
+    c.direction = 'rtl';
+    c.fillStyle = '#0E8F86';
+    c.font = '700 33px ' + CARD_FONT;
+    var lab = wrapLines(c, label, innerW, 1);
+    c.fillText(lab[0] || '', cx, y + 104);
+
+    /* قياس الكتل قبل الرسم */
+    var word = String(rec.w || '');
+    c.direction = 'ltr';
+    var ws = word.length <= 10 ? 100 : word.length <= 18 ? 84 : word.length <= 30 ? 66 : 52;
+    c.font = '800 ' + ws + 'px ' + CARD_FONT;
+    var wlines = wrapLines(c, word, innerW, 3);
+    var wLineH = ws * 1.2;
+
+    var ar = String(rec.a || '');
+    c.direction = 'rtl';
+    var as = ar.length <= 22 ? 64 : ar.length <= 46 ? 52 : 44;
+    c.font = '700 ' + as + 'px ' + CARD_FONT;
+    var alines = wrapLines(c, ar, innerW, 3);
+    var aLineH = as * 1.35;
+
+    var pron = rec.t || '';
+    var plines = [];
+    if (pron) {
+      c.font = '600 36px ' + CARD_FONT;
+      plines = wrapLines(c, pron, innerW, 2);
+    }
+    var hint = rec.h || '';
+
+    var gapWD = 46;
+    var gapDA = 46;
+    var gapAP = 26;
+    var gapAH = 40;
+    var blockH = wlines.length * wLineH + gapWD + 3 + gapDA + alines.length * aLineH;
+    if (plines.length) blockH += gapAP + plines.length * 50;
+    if (hint) blockH += gapAH + 34;
+
+    var fy = y + h - 190;
+    var top = y + 180, bottom = fy - 60;
+    var cur = top + Math.max(0, (bottom - top - blockH) / 2);
+
+    /* الكلمة الإنجليزية */
+    c.direction = 'ltr';
+    c.font = '800 ' + ws + 'px ' + CARD_FONT;
+    c.fillStyle = '#12232B';
+    for (var i = 0; i < wlines.length; i++) {
+      c.fillText(wlines[i], cx, cur + wLineH * 0.78 + i * wLineH);
+    }
+    cur += wlines.length * wLineH;
+
+    /* فاصل */
+    cur += gapWD;
+    c.strokeStyle = '#E6ECEF'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(cx - innerW / 2, cur); c.lineTo(cx + innerW / 2, cur); c.stroke();
+    cur += 3 + gapDA;
+
+    /* المعنى العربي */
+    c.direction = 'rtl';
+    c.font = '700 ' + as + 'px ' + CARD_FONT;
+    c.fillStyle = '#3C5560';
+    for (var j = 0; j < alines.length; j++) {
+      c.fillText(alines[j], cx, cur + aLineH * 0.8 + j * aLineH);
+    }
+    cur += alines.length * aLineH;
+
+    /* سطر النطق بالحروف */
+    if (plines.length) {
+      cur += gapAP;
+      c.font = '600 36px ' + CARD_FONT;
+      c.fillStyle = '#0E8F86';
+      for (var k = 0; k < plines.length; k++) c.fillText(plines[k], cx, cur + 36 + k * 50);
+      cur += plines.length * 50;
+    }
+
+    /* سطر المثال */
+    if (hint) {
+      cur += gapAH;
+      c.direction = 'ltr';
+      c.font = '500 30px ' + CARD_FONT;
+      c.fillStyle = '#7B8D95';
+      c.fillText(String(hint).slice(0, 60), cx, cur + 30);
+    }
+
+    /* اسم التطبيق تحت */
+    c.strokeStyle = '#EDF2F3'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x + 60, fy); c.lineTo(x + w - 60, fy); c.stroke();
+
+    c.font = '800 62px ' + CARD_FONT;
+    c.direction = 'rtl';
+    var wAr = c.measureText('إتعلم').width;
+    c.direction = 'ltr';
+    c.font = '800 56px ' + CARD_FONT;
+    var wEn = c.measureText('English').width;
+    var gap = 22;
+    var total = wAr + gap + wEn;
+    var left = cx - total / 2;
+    c.textAlign = 'left';
+    c.fillStyle = '#C99A2E';
+    c.fillText('English', left, fy + 112);
+    c.direction = 'rtl';
+    c.font = '800 62px ' + CARD_FONT;
+    c.fillStyle = '#0B6F68';
+    c.fillText('إتعلم', left + total, fy + 116);
+    c.textAlign = 'center';
+    c.direction = 'rtl';
+    c.font = '500 30px ' + CARD_FONT;
+    c.fillStyle = '#8A9BA3';
+    c.fillText('تعلّم ترجمة الكلمات وطريقة النطق الصحيحة', cx, fy + 172);
+
+    return cv.toDataURL('image/png');
+  }
+
+  function dataUrlToFile(url, name) {
+    var parts = String(url).split(',');
+    var mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/png';
+    var bin = atob(parts[1]);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new File([arr], name, { type: mime });
+  }
+  function downloadCard(rec, url) {
+    try {
+      var a = document.createElement('a');
+      a.href = url; a.download = cardName(rec);
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 900);
+      toast('اتنزّلت الصورة');
+    } catch (e) { toast('مش قادر أنزّل الصورة'); }
+  }
+  function shareCard(rec, url) {
+    var name = cardName(rec);
+    var line = (rec.w || '') + ' — ' + (rec.a || '');
+    if (window.AndroidShare && typeof window.AndroidShare.shareImage === 'function') {
+      try { if (window.AndroidShare.shareImage(url, line)) { toast('جاري المشاركة...'); return; } } catch (e) {}
+    }
+    var file = null;
+    try { file = dataUrlToFile(url, name); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+      try {
+        var p = navigator.share({ files: [file], title: (CFG.appName || 'إتعلم English') });
+        if (p && p.catch) p.catch(function () {});
+        return;
+      } catch (e) {}
+    }
+    downloadCard(rec, url);
+  }
+  function showShareCard(rec) {
+    var url;
+    try { url = buildWordCard(rec); } catch (e) { toast('مش قادر أعمل الكارت'); return; }
+    var m = document.getElementById('shm');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'shm'; m.className = 'sharemodal';
+      m.innerHTML = '<div class="sm-bg"></div><div class="sm-sheet">' +
+        '<div class="menu-grab"></div>' +
+        '<div class="sm-title">كارت الكلمة جاهز</div>' +
+        '<img class="sm-img" alt="كارت الكلمة">' +
+        '<div class="sm-acts">' +
+          '<button class="sm-btn sm-primary" id="sm-share">مشاركة</button>' +
+          '<button class="sm-btn sm-second" id="sm-save">تنزيل الصورة</button>' +
+        '</div>' +
+        '<div class="sm-note">على الموبايل بيفتح شيت المشاركة وتختار واتساب أو أي تطبيق. الكارت فيه اسم «إتعلم English».</div>' +
+      '</div>';
+      document.body.appendChild(m);
+      m.querySelector('.sm-bg').addEventListener('click', function () { m.classList.remove('show'); });
+    }
+    m.querySelector('.sm-img').src = url;
+    m.classList.add('show');
+    m.querySelector('#sm-share').onclick = function () { shareCard(rec, url); };
+    m.querySelector('#sm-save').onclick = function () { downloadCard(rec, url); };
+  }
+
+  /* ============ ١.١٨: كلمة اليوم ============ */
+  var WOTD_KEY = 'italam_wotd_118';
+  var wotdPoolCache = null;
+  function wotdSettings() {
+    var d = { on: false, h: 9, m: 0 };
+    try {
+      var s = JSON.parse(localStorage.getItem(WOTD_KEY) || 'null');
+      if (s && typeof s === 'object') {
+        d.on = !!s.on;
+        if (typeof s.h === 'number') d.h = s.h;
+        if (typeof s.m === 'number') d.m = s.m;
+      }
+    } catch (e) {}
+    return d;
+  }
+  function saveWotdSettings(d) {
+    try { localStorage.setItem(WOTD_KEY, JSON.stringify(d)); } catch (e) {}
+    try {
+      if (window.AndroidNotify && typeof window.AndroidNotify.schedule === 'function') {
+        window.AndroidNotify.schedule(!!d.on, d.h, d.m);
+      }
+    } catch (e) {}
+  }
+  function wotdPool() {
+    if (wotdPoolCache) return wotdPoolCache;
+    var out = [], i, j, t, items, it;
+    for (i = 0; i < TOPICS.length; i++) {
+      t = TOPICS[i];
+      if (!t || t.id === 'letters') continue;
+      items = [];
+      if (t.groups) {
+        for (j = 0; j < t.groups.length; j++) items = items.concat(t.groups[j].items);
+      } else if (t.items) {
+        items = t.items;
+      }
+      for (j = 0; j < items.length; j++) {
+        it = items[j];
+        if (!it || !it.w || !it.a) continue;
+        if (String(it.w).replace(/\s/g, '').length < 2) continue;
+        out.push({ w: it.w, a: it.a, t: it.t || '', h: it.h || '', s: it.s || it.w, tid: t.id, idx: j, tp: t.title || '' });
+      }
+    }
+    wotdPoolCache = out;
+    return out;
+  }
+  var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function wotdToday() {
+    var p = wotdPool();
+    if (!p.length) return null;
+    var now = new Date();
+    var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var days = Math.floor(midnight / 86400000);
+    var idx = ((days * 2654435761) >>> 0) % p.length;
+    var it = p[idx];
+    return {
+      k: savedKey(it.tid, it.idx, ''), w: it.w, a: it.a, t: it.t, h: it.h, s: it.s,
+      au: audioFor(it.tid, it.idx, ''), tp: it.tp
+    };
+  }
+  function todayLabel() {
+    var d = new Date();
+    return d.getDate() + ' ' + AR_MONTHS[d.getMonth()];
+  }
+  function wotdCard() {
+    var rec = wotdToday();
+    if (!rec) return '';
+    return '<div class="wotd" id="wotd-card" data-speak="' + esc(rec.s || rec.w) + '" data-audio="' + esc(rec.au || '') + '">' +
+      '<div class="wotd-head"><span class="wi">☀️</span><span>كلمة اليوم</span><span class="wd">' + esc(todayLabel()) + '</span></div>' +
+      '<div class="wotd-body">' +
+        '<div class="txt">' +
+          '<div class="en">' + esc(rec.w) + '</div>' +
+          '<div class="ar">' + esc(rec.a) + '</div>' +
+          (rec.t ? '<div class="tr">' + esc(rec.t) + '</div>' : '') +
+        '</div>' +
+        '<div class="wacts">' + favHtml(rec) + shrHtml(rec) +
+          '<button class="spk" data-speak-btn="1" aria-label="اسمع النطق">' + SPEAKER + '</button>' +
+        '</div>' +
+      '</div>' +
+      (rec.tp ? '<div class="wotd-foot">من موضوع: ' + esc(rec.tp) + '</div>' : '') +
+    '</div>';
+  }
+
+  /* ============ ١.١٨: شاشة المحفوظات ============ */
+  function savedRow(rec) {
+    return '<div class="word" data-speak="' + esc(rec.s || rec.w) + '" data-audio="' + esc(rec.au || '') + '">' +
+      '<div class="txt">' +
+        '<div class="en">' + esc(rec.w) + '</div>' +
+        '<div class="ar">' + esc(rec.a) + '</div>' +
+        (rec.t ? '<div class="tr">' + esc(rec.t) + '</div>' : '') +
+        (rec.h ? '<div class="hint">' + esc(rec.h) + '</div>' : '') +
+        (rec.tp ? '<div class="res-topic">' + esc(rec.tp) + '</div>' : '') +
+      '</div>' +
+      '<div class="wacts">' + favHtml(rec) + shrHtml(rec) +
+        '<button class="spk" data-speak-btn="1" aria-label="اسمع النطق">' + SPEAKER + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderSaved() {
+    var a = loadSaved();
+    var html = '<div class="thead">' +
+      '<button class="back" data-go="#/" aria-label="رجوع">' + BACK + '</button>' +
+      '<div><div class="tt">المحفوظات</div><div class="st">' +
+        (a.length ? a.length + ' كلمة محفوظة على جهازك' : 'لسه مفيش كلمات محفوظة') +
+      '</div></div>' +
+      '</div>';
+    if (!a.length) {
+      html += '<div class="empty-saved">' +
+        '<div class="es-ico">' + STAR + '</div>' +
+        '<div class="es-t">مفيش كلمات محفوظة لسه</div>' +
+        '<div class="es-s">دوس على النجمة اللي جنب أي كلمة أو جملة، وهتلاقيها هنا تراجعها في أي وقت.</div>' +
+        '<button class="revbtn2" data-go="#/">اختار كلمة وابدأ</button>' +
+      '</div>';
+    } else {
+      html += '<div class="savedtop">' +
+        '<button class="revbtn" data-rev="start">' +
+          '<svg viewBox="0 0 24 24"><path d="M12 5V2.5L7.4 6.5 12 10.5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>' +
+          '<span>مراجعة الكلمات (' + a.length + ')</span>' +
+        '</button>' +
+        '<div class="savednote">المراجعة بتعرض الكلمات واحدة واحدة بترتيب عشوائي مع النطق.</div>' +
+      '</div>' +
+      '<div class="words">';
+      for (var i = 0; i < a.length; i++) html += savedRow(a[i]);
+      html += '</div><div class="tip">دوس على النجمة تاني عشان تشيل الكلمة من المحفوظات</div>';
+    }
+    app.innerHTML = html;
+  }
+
+  /* ============ ١.١٨: شاشة المراجعة ============ */
+  var revState = null;
+  function startReview() {
+    var a = loadSaved().slice();
+    var i, j, t;
+    for (i = a.length - 1; i > 0; i--) {
+      j = Math.floor(Math.random() * (i + 1));
+      t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    revState = { list: a, pos: 0, removed: 0 };
+    var h = (location.hash || '').replace(/^#/, '');
+    if (h === '/review') renderReview();
+    else location.hash = '#/review';
+  }
+  function renderReview() {
+    if (!revState) { startReview(); return; }
+    var st = revState;
+    if (st.pos >= st.list.length) {
+      app.innerHTML = '<div class="thead">' +
+        '<button class="back" data-go="#/saved" aria-label="رجوع">' + BACK + '</button>' +
+        '<div><div class="tt">مراجعة المحفوظات</div><div class="st">خلصت المراجعة</div></div>' +
+        '</div>' +
+        '<div class="revdone">' +
+          '<div class="rd-ico"><svg viewBox="0 0 24 24"><path d="M9.6 16.8 5 12.2l1.5-1.5 3.1 3.1 7.9-7.9L19 7.4z"/></svg></div>' +
+          '<div class="rd-t">خلصت مراجعة ' + st.list.length + ' كلمة</div>' +
+          '<div class="rd-s">' + (st.removed ? 'شلت ' + st.removed + ' كلمة من المحفوظات. ' : '') +
+            'المحفوظات فيها دلوقتي ' + loadSaved().length + ' كلمة.</div>' +
+          '<div class="revacts">' +
+            '<button class="revnext" data-rev="again">راجع تاني</button>' +
+            '<button class="revdel" data-go="#/saved">المحفوظات</button>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+    var rec = st.list[st.pos];
+    var pct = Math.round(((st.pos + 1) / st.list.length) * 100);
+    var html = '<div class="thead">' +
+      '<button class="back" data-go="#/saved" aria-label="رجوع">' + BACK + '</button>' +
+      '<div><div class="tt">مراجعة المحفوظات</div><div class="st">كلمة واحدة كل مرة</div></div>' +
+      '</div><div class="revwrap">' +
+      '<div class="revprog"><span>' + (st.pos + 1) + ' من ' + st.list.length + '</span><span>' + pct + '%</span></div>' +
+      '<div class="revbar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="revcard">' +
+        '<div class="ren">' + esc(rec.w) + '</div>' +
+        '<div class="rar">' + esc(rec.a) + '</div>' +
+        (rec.t ? '<div class="rtr">' + esc(rec.t) + '</div>' : '') +
+        (rec.h ? '<div class="rhint">' + esc(rec.h) + '</div>' : '') +
+        '<button class="spk" data-playrec="' + esc(JSON.stringify(rec)) + '" aria-label="اسمع النطق">' + SPEAKER + '</button>' +
+      '</div>' +
+      '<div class="revacts">' +
+        '<button class="revnext" data-rev="next">التالي</button>' +
+        '<button class="revdel" data-rev="del">شيلها من المحفوظات</button>' +
+      '</div></div>';
+    app.innerHTML = html;
+    var card = app.querySelector('.revcard');
+    if (card) playRec(rec, card.querySelector('.spk'));
+  }
+  function onRev(btn) {
+    var act = btn.getAttribute('data-rev');
+    if (act === 'start' || act === 'again') { startReview(); return; }
+    if (!revState) { startReview(); return; }
+    var st = revState;
+    if (act === 'next') { st.pos++; renderReview(); return; }
+    if (act === 'del') {
+      var rec = st.list[st.pos];
+      if (rec) {
+        var a = loadSaved(), i;
+        for (i = 0; i < a.length; i++) if (a[i] && a[i].k === rec.k) { a.splice(i, 1); storeSaved(a); break; }
+        st.removed++;
+        updateFavCount();
+        toast('اتشالت من المحفوظات');
+      }
+      st.pos++;
+      renderReview();
+    }
+  }
+
+  function onFavClick(btn) {
+    var rec;
+    try { rec = JSON.parse(btn.getAttribute('data-fav')); } catch (e) { return; }
+    var now = toggleSavedRec(rec);
+    btn.classList.toggle('on', now);
+    updateFavCount();
+    toast(now ? 'اتحفظت في المحفوظات' : 'اتشالت من المحفوظات');
+    var h = (location.hash || '').replace(/^#/, '');
+    if (h === '/saved' && !now) renderSaved();
+  }
+
+  /* ============ ١.١٨: إعدادات إشعار كلمة اليوم ============ */
+  function renderWotd() {
+    var s = wotdSettings();
+    var rec = wotdToday();
+    var hh = ('0' + s.h).slice(-2) + ':' + ('0' + s.m).slice(-2);
+    var html = '<div class="thead">' +
+      '<button class="back" data-go="#/" aria-label="رجوع">' + BACK + '</button>' +
+      '<div><div class="tt">إشعار كلمة اليوم</div><div class="st">كلمة جديدة كل يوم على موبايلك</div></div>' +
+      '</div>' +
+      '<div class="setcard">' +
+        '<div class="setrow">' +
+          '<div class="sl"><b>إشعار يومي</b><span>إشعار بكلمة جديدة، تدوس عليه تفتح الكلمة على طول.</span></div>' +
+          '<label class="switch"><input type="checkbox" id="wotd-on"' + (s.on ? ' checked' : '') + '><span class="tr"></span></label>' +
+        '</div>' +
+        '<div class="setrow">' +
+          '<div class="sl"><b>ميعاد الإشعار</b><span>كل يوم في نفس الوقت.</span></div>' +
+          '<input type="time" class="timein" id="wotd-time" value="' + hh + '">' +
+        '</div>' +
+      '</div>' +
+      '<div class="setnote">الإشعار بيشتغل في تطبيق الأندرويد. هنا في نسخة الويب الكلمة بتظهر في الصفحة الرئيسية كل يوم.</div>';
+    if (rec) {
+      html += '<div class="setprev">' +
+        '<div class="lbl">كلمة النهاردة</div>' +
+        '<div class="w">' + esc(rec.w) + '</div>' +
+        '<div class="a">' + esc(rec.a) + '</div>' +
+      '</div>';
+    }
+    app.innerHTML = html;
+    var on = document.getElementById('wotd-on');
+    var tm = document.getElementById('wotd-time');
+    function commit() {
+      var parts = ((tm && tm.value) || '09:00').split(':');
+      var d = { on: !!(on && on.checked), h: parseInt(parts[0], 10) || 0, m: parseInt(parts[1], 10) || 0 };
+      saveWotdSettings(d);
+      var bridge = !!(window.AndroidNotify && typeof window.AndroidNotify.schedule === 'function');
+      if (!d.on) { toast('الإشعار اتقفل'); return; }
+      if (bridge) {
+        try { if (window.AndroidNotify.requestPermission) window.AndroidNotify.requestPermission(); } catch (e) {}
+        toast('الإشعار اتظبط الساعة ' + ('0' + d.h).slice(-2) + ':' + ('0' + d.m).slice(-2));
+      } else {
+        toast('الاختيار اتحفظ — الإشعار بيوصل في تطبيق الأندرويد');
+      }
+    }
+    if (on) on.addEventListener('change', commit);
+    if (tm) tm.addEventListener('change', commit);
+  }
+
+  function wordRow(item, topicName, topicId, index, tpTitle) {
+    var audio = audioFor(topicId, index, '');
+    var rec = {
+      k: savedKey(topicId, index, ''),
+      w: item.w, a: item.a, t: item.t || '', h: item.h || '',
+      s: item.s || item.w, au: audio, tp: tpTitle || ''
+    };
     return '<div class="word" data-speak="' + esc(item.s || item.w) + '" data-audio="' + audio + '">' +
       '<div class="txt">' +
         '<div class="en">' + esc(item.w) + '</div>' +
@@ -218,26 +765,34 @@
         (item.h ? '<div class="hint">' + esc(item.h) + '</div>' : '') +
         (topicName ? '<div class="res-topic">' + esc(topicName) + '</div>' : '') +
       '</div>' +
-      '<button class="spk" data-speak-btn="1" aria-label="اسمع النطق">' + SPEAKER + '</button>' +
+      '<div class="wacts">' + favHtml(rec) + shrHtml(rec) +
+        '<button class="spk" data-speak-btn="1" aria-label="اسمع النطق">' + SPEAKER + '</button>' +
+      '</div>' +
     '</div>';
   }
 
-  function pairRow(item, topicId, index, topicName) {
+  function pairRow(item, topicId, index, topicName, tpTitle) {
     var base = audioBase(topicId, index);
-    function side(en, ar, audio) {
+    function side(en, ar, audio, sd) {
+      var rec = {
+        k: savedKey(topicId, index, sd), w: en, a: ar, t: '', h: '', s: en,
+        au: audio || '', tp: tpTitle || ''
+      };
       return '<div class="pside" data-speak="' + esc(en) + '" data-audio="' + audio + '">' +
         '<div class="txt">' +
           '<div class="en">' + esc(en) + '</div>' +
           '<div class="ar">' + esc(ar) + '</div>' +
         '</div>' +
-        '<button class="spk" data-speak-btn="1" aria-label="اسمع النطق">' + SPEAKER + '</button>' +
+        '<div class="wacts">' + favHtml(rec) +
+          '<button class="spk" data-speak-btn="1" aria-label="اسمع النطق">' + SPEAKER + '</button>' +
+        '</div>' +
       '</div>';
     }
     return '<div class="word pair">' +
       '<div class="prow">' +
-        side(item.w, item.a, base ? base + '.mp3' : '') +
+        side(item.w, item.a, base ? base + '.mp3' : '', '') +
         '<div class="psep">↔</div>' +
-        side(item.o, item.oa, base ? base + 'b.mp3' : '') +
+        side(item.o, item.oa, base ? base + 'b.mp3' : '', 'b') +
       '</div>' +
       (topicName ? '<div class="res-topic">' + esc(topicName) + '</div>' : '') +
     '</div>';
@@ -348,12 +903,13 @@
         html += '<div class="words">';
         for (var k = 0; k < hits.length && k < 80; k++) {
           html += hits[k].pair
-            ? pairRow(hits[k].item, hits[k].tid, hits[k].idx, hits[k].topic)
-            : wordRow(hits[k].item, hits[k].topic, hits[k].tid, hits[k].idx);
+            ? pairRow(hits[k].item, hits[k].tid, hits[k].idx, hits[k].topic, hits[k].topic)
+            : wordRow(hits[k].item, hits[k].topic, hits[k].tid, hits[k].idx, hits[k].topic);
         }
         html += '</div>';
       }
     } else {
+      html += wotdCard();
       html += '<div class="section-head"><h2>المواضيع</h2><span>من الحروف لحد الكلام اليومي</span></div><div class="grid">';
       if (CURR) {
         html += '<div class="tcard curr" data-go="#/t/' + CURR.id + '">' +
@@ -417,7 +973,7 @@
       '</div>' +
       '<div class="currnote">' + (/^(طبعة|كتاب)/.test(g.src||'') ? esc(g.title) + ' · ' + esc(g.src) : 'من كتاب الوزارة 2025/2026، ' + esc(g.title) + ' · ' + esc(g.src || '')) + '</div>' +
       '<div class="words">';
-    for (var j = 0; j < g.items.length; j++) html += wordRow(g.items[j], '', g.id, j);
+    for (var j = 0; j < g.items.length; j++) html += wordRow(g.items[j], '', g.id, j, g.title);
     html += '</div><div class="tip">دوس على أي كلمة أو على أيقونة السماعة تسمع النطق</div>';
     app.innerHTML = html;
   }
@@ -440,7 +996,7 @@
         var grp = topic.groups[gk];
         html += '<div class="section-head"><h2>' + esc(grp.title) + '</h2><span>' + grp.items.length + ' ' + (topic.unit || 'كلمة') + '</span></div><div class="words">';
         for (var gj = 0; gj < grp.items.length; gj++) {
-          html += wordRow(grp.items[gj], '', topic.id, wi);
+          html += wordRow(grp.items[gj], '', topic.id, wi, topic.title);
           wi++;
         }
         html += '</div>';
@@ -448,7 +1004,7 @@
     } else {
       html += '<div class="words">';
       for (var j = 0; j < topic.items.length; j++) {
-        html += topic.pair ? pairRow(topic.items[j], topic.id, j, '') : wordRow(topic.items[j], '', topic.id, j);
+        html += topic.pair ? pairRow(topic.items[j], topic.id, j, '', topic.title) : wordRow(topic.items[j], '', topic.id, j, topic.title);
       }
       html += '</div>';
     }
@@ -622,15 +1178,35 @@
   function render() {
     var h = (location.hash || '#/').replace(/^#/, '');
     if (h.indexOf('/t/') === 0) renderTopic(h.slice(3));
+    else if (h === '/saved') renderSaved();
+    else if (h === '/review') renderReview();
+    else if (h === '/wotd') renderWotd();
     else if (h === '/support') renderSupport();
     else if (h === '/privacy' || h === '/terms' || h === '/about') renderDoc(h.slice(1));
     else if (h === '/contact') renderContact();
     else if (h.indexOf('/q/') === 0) { state.q = decodeURIComponent(h.slice(3)); renderHome(); }
     else renderHome();
+    updateFavCount();
     window.scrollTo(0, 0);
   }
 
   app.addEventListener('click', function (e) {
+    var fv = e.target.closest ? e.target.closest('[data-fav]') : null;
+    if (fv) { e.stopPropagation(); onFavClick(fv); return; }
+    var shr = e.target.closest ? e.target.closest('[data-share]') : null;
+    if (shr) {
+      e.stopPropagation();
+      try { showShareCard(JSON.parse(shr.getAttribute('data-share'))); } catch (err) {}
+      return;
+    }
+    var plr = e.target.closest ? e.target.closest('[data-playrec]') : null;
+    if (plr) {
+      e.stopPropagation();
+      try { playRec(JSON.parse(plr.getAttribute('data-playrec')), plr); } catch (err) {}
+      return;
+    }
+    var rv = e.target.closest ? e.target.closest('[data-rev]') : null;
+    if (rv) { onRev(rv); return; }
     var cp = e.target.closest ? e.target.closest('[data-copy]') : null;
     if (cp) { copyText(cp.getAttribute('data-copy')); return; }
     var op = e.target.closest ? e.target.closest('[data-open]') : null;
@@ -639,7 +1215,7 @@
     if (mb) { toggleMenu(true); return; }
     var sp = e.target.closest ? e.target.closest('.spk') : null;
     if (sp) {
-      var row = sp.parentNode;
+      var row = sp.closest('[data-audio]');
       playWord(row, sp);
       e.stopPropagation();
       return;

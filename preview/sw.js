@@ -1,8 +1,8 @@
 /* service worker: يخزّن واجهة التطبيق أول مرة، والصوت عند الطلب */
-var CACHE = 'italam-prev118n';
+var CACHE = 'italam-prev118o';
 var SHELL = [
   './', './index.html', './style.css', './config.js', './tips.js', './data.js',
-  './data2.js', './core.js', './wotd-list.js', './curriculum.js', './analytics.js', './app.js', './web-bridge.js',
+  './data2.js', './core.js', './wotd-audio.js', './wotd-blocklist.js', './curriculum.js', './analytics.js', './app.js', './web-bridge.js',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2', './fonts/cairo-latin-ext.woff2',
   './logo.png', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'
 ];

@@ -539,7 +539,6 @@
 
   /* ============ ١.١٨: كلمة اليوم ============ */
   var WOTD_KEY = 'italam_wotd_118';
-  var wotdPoolCache = null;
   function wotdSettings() {
     var d = { on: false, h: 9, m: 0 };
     try {
@@ -560,114 +559,83 @@
       }
     } catch (e) {}
   }
-  /* كلمة اليوم بتتختار من موضوع «كلمات أساسية» بس (٣٠٠ كلمة مختارة) */
-  function wotdPool() {
-    if (wotdPoolCache) return wotdPoolCache;
-    var out = [], i, j, it, src = window.CORE_TOPIC;
-    if (src && src.groups) {
-      for (i = 0; i < src.groups.length; i++) {
-        var g = src.groups[i].items;
-        for (j = 0; j < g.length; j++) {
-          it = g[j];
-          if (!it || !it.w || !it.a) continue;
-          out.push({ w: it.w, a: it.a, t: it.t || '', h: it.h || '', s: it.s || it.w,
-                     au: it.au || '', k: it.k || '', tp: src.title });
-        }
-      }
-    }
-    if (!out.length) {
-      /* احتياطي: لو ملف كلمات أساسية مش موجود لأي سبب */
-      for (i = 0; i < TOPICS.length; i++) {
-        var t = TOPICS[i];
-        if (!t || t.id === 'letters' || t.id === 'core300') continue;
-        var items = [];
-        if (t.groups) { for (j = 0; j < t.groups.length; j++) items = items.concat(t.groups[j].items); }
-        else if (t.items) { items = t.items; }
-        for (j = 0; j < items.length; j++) {
-          it = items[j];
-          if (!it || !it.w || !it.a) continue;
-          if (String(it.w).replace(/\s/g, '').length < 2) continue;
-          if (String(it.w).length > 26 || String(it.w).split(/\s+/).length > 4) continue;
-          out.push({ w: it.w, a: it.a, t: it.t || '', h: it.h || '', s: it.s || it.w,
-                     tid: t.id, idx: j, tp: t.title || '' });
-        }
-      }
-    }
-    wotdPoolCache = out;
-    return out;
-  }
   var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-  /* ============ ١.١٨: كلمة اليوم من قايمة مرتّبة (بالتابع، مش عشوائي) ============ */
-  /* ٢٦ ديسمبر ٢٠٢٦ = يوم ١ في القايمة، وبعد آخر عنصر بنرجع للأول */
-  var WOTD_START = new Date(2026, 11, 26);
-  var wotdAudioMapCache = null;
-  function wotdAudioMap() {
-    if (wotdAudioMapCache) return wotdAudioMapCache;
-    var m = {}, i, j, items, it, key;
-    for (i = 0; i < TOPICS.length; i++) {
-      var t = TOPICS[i];
-      if (!t || t.id === 'letters') continue;
-      items = [];
-      if (t.groups) {
-        var wi = 0;
-        for (j = 0; j < t.groups.length; j++) {
-          var g = t.groups[j];
-          for (var k = 0; k < g.items.length; k++, wi++) items.push([g.items[k], wi]);
-        }
-      } else if (t.items) {
-        for (j = 0; j < t.items.length; j++) items.push([t.items[j], j]);
-      }
-      for (j = 0; j < items.length; j++) {
-        it = items[j][0];
-        if (!it || !it.w) continue;
-        key = String(it.w).toLowerCase();
-        if (m[key]) continue;
-        m[key] = {
-          au: it.au || audioFor(t.id, items[j][1], ''),
-          k: it.k || savedKey(t.id, items[j][1], ''),
-          tp: t.title || ''
-        };
-      }
-    }
-    wotdAudioMapCache = m;
-    return m;
-  }
   var wotdRecsCache = null;
+  function wotdTerms(s) {
+    return ' ' + String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  }
   function wotdRecs() {
     if (wotdRecsCache) return wotdRecsCache;
-    var list = (window.WOTD_LIST && window.WOTD_LIST.length) ? window.WOTD_LIST : [];
-    var map = wotdAudioMap();
-    var out = [], i, w, a, hit;
-    for (i = 0; i < list.length; i++) {
-      w = list[i] && list[i][0];
-      a = list[i] && list[i][1];
-      if (!w || !a) continue;
-      hit = map[String(w).toLowerCase()];
-      out.push({
-        w: w, a: a, t: '', h: '', s: w,
-        au: hit ? hit.au : '',
-        k: hit ? hit.k : ('wotd|' + String(w).toLowerCase()),
-        tp: (hit && hit.tp) ? hit.tp : 'كلمة اليوم'
-      });
+    var out = [];
+    var seen = Object.create(null);
+    var files = Object.create(null);
+    var manifest = window.WOTD_AUDIO || {};
+    Object.keys(manifest).forEach(function (dir) {
+      manifest[dir].split(' ').forEach(function (n) { files[dir + '/' + n + '.mp3'] = true; });
+    });
+    var blocked = (window.WOTD_BLOCKLIST || []).map(wotdTerms).filter(function (s) { return s.trim(); });
+    function add(t, item, idx, side) {
+      var w = side === 'b' ? item.o : item.w;
+      var a = side === 'b' ? item.oa : item.a;
+      if (!w || !a) return;
+      var au = (side !== 'b' && item.au) || audioFor(t.id, idx, side);
+      if (!files[au]) return;
+      var s = side === 'b' ? w : (item.s || w);
+      var terms = wotdTerms(w) + wotdTerms(s);
+      if (blocked.some(function (term) { return terms.indexOf(term) !== -1; })) return;
+      var k = (side !== 'b' && item.k) || savedKey(t.id, idx, side);
+      if (seen[k]) return;
+      seen[k] = true;
+      out.push({ w: w, a: a, s: s, au: au, t: side === 'b' ? '' : (item.t || ''),
+                 h: side === 'b' ? '' : (item.h || ''), tp: t.title || '', k: k });
     }
-    if (!out.length) out = wotdPool(); /* احتياطي لو ملف القايمة مش موجود */
+    /* كلمات أساسية بتعيد استخدام نفس التسجيلات؛ ننسبها لموضوعها الأصلي. */
+    var topics = TOPICS.concat(CURR && CURR.grades ? CURR.grades : []);
+    topics.filter(function (t) { return t.id !== 'core300'; })
+      .concat(topics.filter(function (t) { return t.id === 'core300'; })).forEach(function (t) {
+      var idx = 0;
+      (t.groups || [t]).forEach(function (g) {
+        (g.items || []).forEach(function (item) {
+          if (item) {
+            add(t, item, idx, '');
+            if (t.pair) add(t, item, idx, 'b');
+          }
+          idx++;
+        });
+      });
+    });
     wotdRecsCache = out;
     return out;
+  }
+  var wotdDateFormat = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo', calendar: 'gregory', day: 'numeric', month: 'numeric', year: 'numeric'
+  });
+  function wotdDate(now) {
+    var d = {};
+    wotdDateFormat.formatToParts(now).forEach(function (p) { d[p.type] = Number(p.value); });
+    return d;
+  }
+  function wotdIndex(day, count) {
+    /* Date-seeded integer mixing, not device settings or Math.random(). */
+    var seed = (day + 0x9e3779b9) >>> 0;
+    seed = Math.imul(seed ^ (seed >>> 16), 0x21f0aaad);
+    seed = Math.imul(seed ^ (seed >>> 15), 0x735a2d97);
+    if (count < 2) return 0;
+    /* مجموعتان بالتناوب: نفس العنصر ما يطلعش يومين ورا بعض. */
+    var parity = day & 1;
+    var size = Math.floor((count + 1 - parity) / 2);
+    return (((seed ^ (seed >>> 15)) >>> 0) % size) * 2 + parity;
   }
   function wotdToday() {
     var p = wotdRecs();
     if (!p.length) return null;
-    var now = new Date();
-    var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    var start = new Date(WOTD_START.getFullYear(), WOTD_START.getMonth(), WOTD_START.getDate()).getTime();
-    var days = Math.round((midnight - start) / 86400000);
-    var n = p.length;
-    var idx = ((days % n) + n) % n;
-    return p[idx];
+    var d = wotdDate(new Date());
+    var day = Date.UTC(d.year, d.month - 1, d.day) / 86400000;
+    return p[wotdIndex(day, p.length)];
   }
   function todayLabel() {
-    var d = new Date();
-    return d.getDate() + ' ' + AR_MONTHS[d.getMonth()];
+    var d = wotdDate(new Date());
+    return d.day + ' ' + AR_MONTHS[d.month - 1];
   }
   function wotdCard() {
     var rec = wotdToday();
@@ -1517,4 +1485,18 @@
   });
   window.addEventListener('hashchange', render);
   render();
+
+  /* حدّث الكارت لو التطبيق فضل مفتوح أو رجع من الخلفية في يوم جديد. */
+  var wotdLastLabel = todayLabel();
+  function refreshWotd() {
+    if (document.hidden) return;
+    var d = todayLabel();
+    if (d === wotdLastLabel) return;
+    wotdLastLabel = d;
+    var card = document.getElementById('wotd-card');
+    if (card) card.outerHTML = wotdCard();
+    else if (location.hash === '#/today' || location.hash === '#/wotd') render();
+  }
+  document.addEventListener('visibilitychange', refreshWotd);
+  window.setInterval(refreshWotd, 60000);
 })();

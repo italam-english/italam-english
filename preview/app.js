@@ -658,7 +658,7 @@
       '</div>' +
       '<div class="words">';
       for (var i = 0; i < a.length; i++) html += savedRow(a[i]);
-      html += '</div><div class="tip">دوس على النجمة تاني عشان تشيل الكلمة من المحفوظات</div>';
+      html += '</div><div class="tip">دوس على النجمة تاني عشان تزيل الكلمة من المحفوظات</div>';
     }
     app.innerHTML = html;
   }
@@ -688,7 +688,7 @@
         '<div class="revdone">' +
           '<div class="rd-ico"><svg viewBox="0 0 24 24"><path d="M9.6 16.8 5 12.2l1.5-1.5 3.1 3.1 7.9-7.9L19 7.4z"/></svg></div>' +
           '<div class="rd-t">خلصت مراجعة ' + st.list.length + ' كلمة</div>' +
-          '<div class="rd-s">' + (st.removed ? 'شلت ' + st.removed + ' كلمة من المحفوظات. ' : '') +
+          '<div class="rd-s">' + (st.removed ? 'اتعملت إزالة ' + st.removed + ' كلمة من المحفوظات. ' : '') +
             'المحفوظات فيها دلوقتي ' + loadSaved().length + ' كلمة.</div>' +
           '<div class="revacts">' +
             '<button class="revnext" data-rev="again">راجع تاني</button>' +
@@ -710,12 +710,17 @@
         '<div class="rar">' + esc(rec.a) + '</div>' +
         (rec.t ? '<div class="rtr">' + esc(rec.t) + '</div>' : '') +
         (rec.h ? '<div class="rhint">' + esc(rec.h) + '</div>' : '') +
-        '<button class="spk" data-playrec="' + esc(JSON.stringify(rec)) + '" aria-label="اسمع النطق">' + SPEAKER + '</button>' +
+        '<div class="revbtns">' +
+          '<button class="spk" data-playrec="' + esc(JSON.stringify(rec)) + '" aria-label="اسمع النطق">' + SPEAKER + '</button>' +
+          '<button class="revshr" data-share="' + esc(JSON.stringify(rec)) + '" aria-label="شارك الكلمة كصورة">' + SHARE + '</button>' +
+        '</div>' +
       '</div>' +
       '<div class="revacts">' +
-        '<button class="revnext" data-rev="next">التالي</button>' +
-        '<button class="revdel" data-rev="del">شيلها من المحفوظات</button>' +
-      '</div></div>';
+        '<button class="revprev"' + (st.pos === 0 ? ' disabled' : '') + ' data-rev="prev">السابق</button>' +
+        '<button class="revnext" data-rev="next">' + (st.pos >= st.list.length - 1 ? 'خلصت' : 'التالي') + '</button>' +
+      '</div>' +
+      '<button class="revdel" data-rev="del">إزالة من المحفوظات</button>' +
+      '</div>';
     app.innerHTML = html;
     var card = app.querySelector('.revcard');
     if (card) playRec(rec, card.querySelector('.spk'));
@@ -726,6 +731,7 @@
     if (!revState) { startReview(); return; }
     var st = revState;
     if (act === 'next') { st.pos++; renderReview(); return; }
+    if (act === 'prev') { if (st.pos > 0) { st.pos--; renderReview(); } return; }
     if (act === 'del') {
       var rec = st.list[st.pos];
       if (rec) {
@@ -733,7 +739,7 @@
         for (i = 0; i < a.length; i++) if (a[i] && a[i].k === rec.k) { a.splice(i, 1); storeSaved(a); break; }
         st.removed++;
         updateFavCount();
-        toast('اتشالت من المحفوظات');
+        toast('اتعملت الإزالة من المحفوظات');
       }
       st.pos++;
       renderReview();
@@ -746,7 +752,7 @@
     var now = toggleSavedRec(rec);
     btn.classList.toggle('on', now);
     updateFavCount();
-    toast(now ? 'اتحفظت في المحفوظات' : 'اتشالت من المحفوظات');
+    toast(now ? 'اتحفظت في المحفوظات' : 'اتعملت الإزالة من المحفوظات');
     var h = (location.hash || '').replace(/^#/, '');
     if (h === '/saved' && !now) renderSaved();
     if (h === '/today') renderToday();

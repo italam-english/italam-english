@@ -448,9 +448,25 @@ button{font-family:inherit;cursor:pointer}
 .revcard .rhint{font-size:12px; color:var(--muted); margin-top:7px; direction:ltr}
 .revcard .spk{margin:18px auto 0; width:56px; height:56px}
 .revcard .spk svg{width:26px; height:26px}
+.revcard .revbtns{display:flex; align-items:center; justify-content:center; gap:12px; margin:18px auto 0}
+.revcard .revbtns .spk{margin:0}
+.revshr{
+  width:40px; height:40px; border-radius:50%; border:0;
+  background:#F1F5F6; color:#A7B6BD; flex:0 0 auto;
+  display:flex; align-items:center; justify-content:center;
+  transition:background .15s ease, transform .12s ease;
+}
+.revshr svg{width:18px; height:18px; fill:currentColor}
+.revshr:active{background:#E4ECEE; transform:scale(.94)}
 .revacts{display:flex; gap:10px; margin-top:16px}
+.revprev{
+  flex:1; border:1px solid #DCE7E9; background:#F4F7F8; color:#0E7C7B;
+  border-radius:15px; padding:14px; font-family:inherit; font-size:14px; font-weight:800;
+}
+.revprev:active{transform:translateY(1px)}
+.revprev[disabled]{opacity:.42; color:#8FA3A9; border-color:#E7EDEF; background:#F7FAFA; box-shadow:none}
 .revdel{
-  flex:1; border:1px solid #F2CFCF; background:#FDF1F1; color:#C0392B;
+  width:100%; margin-top:10px; border:1px solid #F2CFCF; background:#FDF1F1; color:#C0392B;
   border-radius:15px; padding:14px; font-family:inherit; font-size:14px; font-weight:800;
 }
 .revnext{

@@ -538,3 +538,15 @@ button{font-family:inherit;cursor:pointer}
   border-radius:15px; padding:14px; font-family:inherit; font-size:14px; font-weight:800;
 }
 .revsec:active{transform:translateY(1px)}
+
+/* ============ ١.١٨: زرار إغلاق (X) لأي شيت ============ */
+.sheet-x{
+  position:absolute; top:9px; left:12px; z-index:3;
+  width:38px; height:38px; border-radius:50%; border:1px solid #E1E9EB;
+  background:#F4F7F8; color:#2F4650;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 1px 4px rgba(16,45,50,.06);
+  transition:background .15s ease, transform .12s ease;
+}
+.sheet-x svg{width:17px; height:17px; fill:currentColor}
+.sheet-x:active{background:#E4ECEE; transform:scale(.93)}

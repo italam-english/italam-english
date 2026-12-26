@@ -147,6 +147,33 @@
     return n;
   }
 
+  /* ============ ١.١٨: أي شيت بيتقفل بـX أو بالضغط بره أو بزر الرجوع ============ */
+  var sheetStack = [];
+  function openSheet(el) {
+    if (!el || el.classList.contains('show')) return;
+    el.classList.add('show');
+    sheetStack.push(el);
+    try { history.pushState({ italamSheet: 1 }, ''); } catch (e) {}
+  }
+  function closeSheet(el, skipHistory) {
+    if (!el) return;
+    el.classList.remove('show');
+    var i = sheetStack.indexOf(el);
+    if (i > -1) sheetStack.splice(i, 1);
+    if (skipHistory) {
+      /* الشيت بيتقفل عشان الصفحة بتتغيّر، فمش محتاجين نرجّع الهيستوري */
+      try { if (history.state && history.state.italamSheet) history.replaceState(null, ''); } catch (e) {}
+    } else {
+      try { if (history.state && history.state.italamSheet) history.back(); } catch (e) {}
+    }
+  }
+  function closeAllSheets(skipHistory) {
+    while (sheetStack.length) closeSheet(sheetStack[sheetStack.length - 1], skipHistory);
+  }
+  window.addEventListener('popstate', function () {
+    if (sheetStack.length) closeAllSheets(true);
+  });
+
   var toastEl = null, toastTimer = null;
   function toast(msg) {
     if (!toastEl) {
@@ -472,6 +499,9 @@
       m = document.createElement('div');
       m.id = 'shm'; m.className = 'sharemodal';
       m.innerHTML = '<div class="sm-bg"></div><div class="sm-sheet">' +
+        '<button class="sheet-x" id="sm-x" aria-label="إغلاق">' +
+          '<svg viewBox="0 0 24 24"><path d="M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1.4 1.4l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4z"/></svg>' +
+        '</button>' +
         '<div class="menu-grab"></div>' +
         '<div class="sm-title">كارت الكلمة جاهز</div>' +
         '<img class="sm-img" alt="كارت الكلمة">' +
@@ -482,10 +512,11 @@
         '<div class="sm-note">على الموبايل بيفتح شيت المشاركة وتختار واتساب أو أي تطبيق. الكارت فيه اسم «إتعلم English».</div>' +
       '</div>';
       document.body.appendChild(m);
-      m.querySelector('.sm-bg').addEventListener('click', function () { m.classList.remove('show'); });
+      m.querySelector('.sm-bg').addEventListener('click', function () { closeSheet(m); });
+      m.querySelector('#sm-x').addEventListener('click', function () { closeSheet(m); });
     }
     m.querySelector('.sm-img').src = url;
-    m.classList.add('show');
+    openSheet(m);
     m.querySelector('#sm-share').onclick = function () { shareCard(rec, url); };
     m.querySelector('#sm-save').onclick = function () { downloadCard(rec, url); };
   }
@@ -1281,16 +1312,19 @@
   var menuEl = document.getElementById('menu');
   function toggleMenu(open) {
     if (!menuEl) return;
-    menuEl.classList.toggle('show', !!open);
+    if (open) openSheet(menuEl);
+    else closeSheet(menuEl);
   }
   if (menuEl) {
     var mbg = document.getElementById('menu-bg');
     if (mbg) mbg.addEventListener('click', function () { toggleMenu(false); });
+    var mX = document.getElementById('menu-x');
+    if (mX) mX.addEventListener('click', function () { toggleMenu(false); });
     var items = menuEl.querySelectorAll('.menu-item');
     for (var mi = 0; mi < items.length; mi++) {
       items[mi].addEventListener('click', function () {
         var go = this.getAttribute('data-go');
-        toggleMenu(false);
+        closeSheet(menuEl, true);
         if (go) location.hash = go;
       });
     }
@@ -1299,7 +1333,7 @@
   var chk = document.getElementById('menu-check');
   if (chk) {
     chk.addEventListener('click', function () {
-      toggleMenu(false);
+      closeSheet(menuEl, true);
       var sent = false;
       try {
         if (window.UpdaterCheck && window.UpdaterCheck.force) {
@@ -1337,7 +1371,7 @@
   var shareBtn = document.getElementById('menu-share');
   if (shareBtn) {
     shareBtn.addEventListener('click', function () {
-      toggleMenu(false);
+      closeSheet(menuEl, true);
       var url = CFG.shareUrl || location.href;
       var line = (CFG.appName || 'إتعلم English') + ' — ' + (CFG.tagline || '');
       if (window.AndroidShare && typeof window.AndroidShare.share === 'function') {
@@ -1370,6 +1404,7 @@
   };
 
   window.appBack = function () {
+    if (sheetStack.length) { closeAllSheets(false); return true; }
     var h = (location.hash || '#/').replace(/^#/, '');
     if (h === '/' || h === '') return false;
     history.back();

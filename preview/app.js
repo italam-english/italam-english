@@ -510,12 +510,23 @@
       }
     } catch (e) {}
   }
+  /* كلمة اليوم من المواضيع اليومية الشائعة بس — مفيش مصطلحات متخصصة (طب، قانون، إعلام، أكاديمي) */
+  var WOTD_TOPICS = {
+    numbers: 1, pronouns: 1, greetings: 1, questions: 1, prepositions: 1, colors: 1, 'time-basics': 1,
+    body: 1, body2: 1, food: 1, food2: 1, fruits: 1, animals: 1, animals2: 1, clothes: 1, clothes2: 1,
+    house: 1, house2: 1, furniture: 1, kitchen: 1, school: 1, jobs: 1, jobs2: 1, countries: 1,
+    city: 1, street: 1, weather: 1, time: 1, verbs: 1, adjectives: 1, feelings: 1, emotions2: 1,
+    sports: 1, sports2: 1, football: 1, restaurant: 1, restaurant2: 1, bank: 1, car: 1, driving: 1,
+    tech: 1, computer: 1, office: 1, tools: 1, materials: 1, measurements: 1,
+    'sent-daily-all': 1, opposites: 1, 'sent-work-all': 1, 'sent-shop-all': 1, 'sent-travel-all': 1,
+    'sent-family-all': 1, 'sent-health-all': 1
+  };
   function wotdPool() {
     if (wotdPoolCache) return wotdPoolCache;
     var out = [], i, j, t, items, it;
     for (i = 0; i < TOPICS.length; i++) {
       t = TOPICS[i];
-      if (!t || t.id === 'letters') continue;
+      if (!t || !WOTD_TOPICS[t.id]) continue;
       items = [];
       if (t.groups) {
         for (j = 0; j < t.groups.length; j++) items = items.concat(t.groups[j].items);
@@ -526,7 +537,22 @@
         it = items[j];
         if (!it || !it.w || !it.a) continue;
         if (String(it.w).replace(/\s/g, '').length < 2) continue;
+        /* كلمة أو عبارة قصيرة، مش جملة طويلة */
+        if (String(it.w).length > 26 || String(it.w).split(/\s+/).length > 4) continue;
         out.push({ w: it.w, a: it.a, t: it.t || '', h: it.h || '', s: it.s || it.w, tid: t.id, idx: j, tp: t.title || '' });
+      }
+    }
+    if (!out.length) {
+      for (i = 0; i < TOPICS.length; i++) {
+        t = TOPICS[i];
+        if (!t || t.id === 'letters') continue;
+        items = [];
+        if (t.groups) { for (j = 0; j < t.groups.length; j++) items = items.concat(t.groups[j].items); }
+        else if (t.items) { items = t.items; }
+        for (j = 0; j < items.length; j++) {
+          it = items[j];
+          if (it && it.w && it.a) out.push({ w: it.w, a: it.a, t: it.t || '', h: it.h || '', s: it.s || it.w, tid: t.id, idx: j, tp: t.title || '' });
+        }
       }
     }
     wotdPoolCache = out;

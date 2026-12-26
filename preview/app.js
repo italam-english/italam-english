@@ -1340,7 +1340,33 @@
     window.scrollTo(0, 0);
   }
 
+  /* ============ الشعار زرار: يرجّع للرئيسية من أي شاشة ============ */
+  var LOGO_HTML = '<button class="logo logo-sm" id="logo-home" data-go="#/" aria-label="الرئيسية">' +
+    '<span>إتعلم</span><span class="en">English</span></button>';
+  function goHome() {
+    state.q = '';
+    var h = (location.hash || '#/').replace(/^#/, '');
+    if (h === '/' || h === '') { renderHome(); window.scrollTo(0, 0); }
+    else location.hash = '#/';
+  }
+  function mountHeaderLogos() {
+    var heads = app.querySelectorAll('.thead');
+    for (var i = 0; i < heads.length; i++) {
+      var th = heads[i];
+      if (th.getAttribute('data-logo') === '1') continue;
+      th.setAttribute('data-logo', '1');
+      var wrap = document.createElement('span');
+      wrap.innerHTML = LOGO_HTML;
+      th.appendChild(wrap.firstChild);
+    }
+  }
+  if (window.MutationObserver) {
+    new MutationObserver(function () { mountHeaderLogos(); }).observe(app, { childList: true, subtree: true });
+  }
+
   app.addEventListener('click', function (e) {
+    var lg = e.target.closest ? e.target.closest('#logo-home') : null;
+    if (lg) { e.preventDefault(); goHome(); return; }
     var fv = e.target.closest ? e.target.closest('[data-fav]') : null;
     if (fv) { e.stopPropagation(); onFavClick(fv); return; }
     var shr = e.target.closest ? e.target.closest('[data-share]') : null;

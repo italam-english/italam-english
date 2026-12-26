@@ -1048,7 +1048,7 @@
       hits.sort(function (x, y) {
         return x.score - y.score || x.i - y.i || x.j - y.j;
       });
-      html += '<div class="section-head res-head"><h2>نتايج البحث</h2><span>' + hits.length + ' كلمة</span>' + LOGO_HTML + '</div>';
+      html += '<div class="section-head"><h2 class="th-home" data-gohome="1">نتايج البحث</h2><span>' + hits.length + ' كلمة</span></div>';
       if (!hits.length) {
         html += '<div class="empty">مفيش كلمة بالبحث ده.<br>جرّب تكتب أول حرفين بس.</div>';
       } else {
@@ -1350,23 +1350,23 @@
     if (h === '/' || h === '') { renderHome(); window.scrollTo(0, 0); }
     else location.hash = '#/';
   }
-  function mountHeaderLogos() {
+  /* اسم/عنوان الهيدر نفسه بيفتح الرئيسية (من غير أي زرار زيادة) */
+  function mountHeaderHome() {
     var heads = app.querySelectorAll('.thead');
     for (var i = 0; i < heads.length; i++) {
       var th = heads[i];
-      if (th.getAttribute('data-logo') === '1') continue;
-      th.setAttribute('data-logo', '1');
-      var wrap = document.createElement('span');
-      wrap.innerHTML = LOGO_HTML;
-      th.appendChild(wrap.firstChild);
+      if (th.getAttribute('data-home') === '1') continue;
+      th.setAttribute('data-home', '1');
+      var title = th.querySelector('div');
+      if (title) { title.setAttribute('data-gohome', '1'); title.className += ' th-home'; }
     }
   }
   if (window.MutationObserver) {
-    new MutationObserver(function () { mountHeaderLogos(); }).observe(app, { childList: true, subtree: true });
+    new MutationObserver(function () { mountHeaderHome(); }).observe(app, { childList: true, subtree: true });
   }
 
   app.addEventListener('click', function (e) {
-    var lg = e.target.closest ? e.target.closest('#logo-home') : null;
+    var lg = e.target.closest ? e.target.closest('#logo-home, [data-gohome]') : null;
     if (lg) { e.preventDefault(); goHome(); return; }
     var fv = e.target.closest ? e.target.closest('[data-fav]') : null;
     if (fv) { e.stopPropagation(); onFavClick(fv); return; }

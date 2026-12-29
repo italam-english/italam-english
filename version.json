@@ -1,8 +1,8 @@
 {
- "versionCode": 18,
- "versionName": "1.17",
+ "versionCode": 20,
+ "versionName": "1.18",
  "apkUrl": "https://github.com/italam-english/italam-english/releases/latest/download/italam-english.apk",
- "apkSha256": "50195f5b2fe2128820627772f32efe728d4611fb3f04ee5c4c25da55d7c0cb17",
- "apkSize": 86488046,
- "notes": "الجديد في v1.17: تصليح ١٤ ترجمة، البحث بقى بيوحّد الهمزات، وحذف ١٨٠ مدخل مكرر."
+ "apkSha256": "5c37d1673de82256083d7744068ab46e36df2582fa97931a67ec00a821cc3164",
+ "apkSize": 76298580,
+ "notes": "نطق عربي لكل كلمة وجملة في التطبيق، نطق واحد لكل كلمة، تصحيح الترجمات، وبحث أسهل."
 }

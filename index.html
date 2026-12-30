@@ -28,6 +28,7 @@
     <div class="sp-progress"><div class="sp-bar" id="sp-bar"></div></div>
     <div class="sp-btnwrap"><button class="sp-go" id="sp-go">اضغط للاستمرار</button></div>
   </div>
+  <div class="sp-dev"><div class="k">برمجة وتطوير</div><div class="n">جمال عبدالحميد</div></div>
 </div>
 <template id="apk-cta-tpl">
   <div class="apkcta" id="apk-cta">
@@ -43,13 +44,29 @@
 <div id="menu" class="menu">
   <div class="menu-bg" id="menu-bg"></div>
   <div class="menu-sheet">
+    <button class="sheet-x" id="menu-x" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24"><path d="M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1.4 1.4l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4z"/></svg>
+    </button>
     <div class="menu-grab"></div>
     <div class="menu-title">المزيد</div>
-    <button class="menu-item" data-go="#/t/curriculum"><span class="mi">🎒</span><span>المناهج الدراسية</span></button>
+    <button class="menu-item" data-go="#/saved"><span class="mi">🔖</span><span>المحفوظات</span><span class="mcount hide" id="fav-count"></span></button>
+    <button class="menu-item" data-go="#/t/phonics"><span class="mi">🔤</span><span>الأصوات</span></button>
+    <button class="menu-item" data-go="#/hard"><span class="mi">🎯</span><span>كلماتي الصعبة</span><span class="mcount hide" id="hard-count"></span></button>
+    <button class="menu-item" id="menu-share"><span class="mi">📤</span><span>شارك التطبيق</span></button>
     <button class="menu-item" data-go="#/privacy"><span class="mi">🔒</span><span>سياسة الخصوصية</span></button>
     <button class="menu-item" data-go="#/terms"><span class="mi">📄</span><span>اتفاقية الاستخدام</span></button>
     <button class="menu-item" data-go="#/about"><span class="mi">ℹ️</span><span>معلومات عنا</span></button>
     <button class="menu-item" data-go="#/contact"><span class="mi">✉️</span><span>تواصل معنا</span></button>
+    <button class="menu-item" id="menu-notify"><span class="mi">🔔</span><span>إشعار يومي بكلمة</span><span class="mstate" id="notify-state">شغال</span></button>
+    <button class="menu-item" id="menu-notify-test"><span class="mi">📨</span><span>جرّب الإشعار</span></button>
+    <div class="notifybox" id="notify-box">
+      <div class="nrow"><span>الصلاحية:</span><b id="nb-perm">—</b></div>
+      <div class="nrow"><span>استثناء البطارية:</span><b id="nb-batt">—</b></div>
+      <div class="nrow"><span>آخر محاولة:</span><b id="nb-try">—</b></div>
+      <div class="nrow"><span>الجدول الجاي:</span><b id="nb-next">—</b></div>
+      <button class="nbtn" id="nb-battbtn">افتح إعدادات استثناء البطارية</button>
+      <div class="nhint">في هواوي: الإعدادات ← التطبيقات ← إتعلم English ← البطارية ← شغّل «تشغيل تلقائي» و«تشغيل في الخلفية».</div>
+    </div>
     <button class="menu-item" id="menu-check"><span class="mi">⬆️</span><span>التحقق من التحديثات</span></button>
   </div>
 </div>
@@ -92,9 +109,7 @@
 <script src="quiz.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
-  });
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }
 </script>
 </body>

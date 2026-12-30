@@ -2,7 +2,7 @@
  "versionCode": 29,
  "versionName": "1.23",
  "apkUrl": "https://github.com/italam-english/italam-english/releases/latest/download/italam-english.apk",
- "apkSha256": "4298ab80c3a4ee468bb8be042ea353e7930d813fb46a31ba442568dde22b0183",
+ "apkSha256": "570780e20b75e04f06dd29f31db664bd77efe7fa8c6d969751555078deeb82d9",
  "apkSize": 76696093,
- "notes": "١.٢٣ (versionCode 29): إصلاح اختفاء زرار الصوت — الزرار رجع يظهر لكل الكلمات زي ١.٢١، ولو ملف الصوت مش موجود مفيش أي رسالة خطأ. مفيش أي تغيير تاني في الشكل أو المحتوى."
+ "notes": "١.٢٣ (versionCode 29): إصلاح اختفاء زرار الصوت — الزرار رجع يظهر لكل الكلمات زي ١.٢١ · زرار «شارك التطبيق» بقى يفتح صفحة التطبيق على جوجل بلاي. مفيش أي تغيير تاني في الشكل أو المحتوى."
 }

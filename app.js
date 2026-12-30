@@ -236,22 +236,13 @@
   }
 
   /* ١.٢٢: مفيش رجوع لصوت الجهاز (TTS) خالص — الكلمة اللي ملهاش ملف صوت بتظهر من غير زرار سماعة */
+  /* ١.٢٣: إصلاح اختفاء زرار الصوت — الزرار بيظهر دايمًا (زي ١.٢١)، ولو الملف مش موجود play بتفشل بصمت */
   function hasAudio(au) {
-    if (!au) return false;
-    if (window.AndroidAudio && typeof window.AndroidAudio.has === 'function') {
-      try { return !!window.AndroidAudio.has(au); } catch (e) { return true; }
-    }
-    return true;
+    return !!au;
   }
   function pruneSpeakers(root) {
-    var scope = root || document;
-    var rows = scope.querySelectorAll('[data-audio]');
-    for (var i = 0; i < rows.length; i++) {
-      if (!hasAudio(rows[i].getAttribute('data-audio'))) {
-        var bs = rows[i].querySelectorAll('[data-speak-btn]');
-        for (var k = 0; k < bs.length; k++) bs[k].parentNode.removeChild(bs[k]);
-      }
-    }
+    /* ١.٢٣: مفيش شيل لزرار السماعة — الزرار بيظهر لكل كلمة */
+    return;
   }
   /* كل شاشة بتترسم بـinnerHTML، فالمراقب ده بيشيل زرار السماعة من أي كلمة ملهاش ملف صوت */
   (function () {

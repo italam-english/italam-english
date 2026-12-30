@@ -118,8 +118,6 @@
       try { localStorage.setItem(KEY, '1'); } catch (e) {}
       ov.classList.add('hide');
       setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 280);
-      /* ١.٢٢: صلاحية الإشعارات بتتطلب مرة واحدة بس بعد الموافقة على الخصوصية */
-      try { if (window.AndroidNotify && window.AndroidNotify.requestPermission) window.AndroidNotify.requestPermission(); } catch (e) {}
     });
   })();
 
@@ -1603,7 +1601,7 @@
   var menuEl = document.getElementById('menu');
   function toggleMenu(open) {
     if (!menuEl) return;
-    if (open) { try { paintNotify(); } catch (e) {} openSheet(menuEl); }
+    if (open) openSheet(menuEl);
     else closeSheet(menuEl);
   }
   if (menuEl) {
@@ -1620,108 +1618,6 @@
       });
     }
   }
-
-  /* ١.٢٢: زرار الإشعار اليومي في القائمة */
-  var notifyBtn = document.getElementById('menu-notify');
-  function notifyIsOn() {
-    try {
-      if (window.AndroidNotify && typeof window.AndroidNotify.isEnabled === 'function') return !!window.AndroidNotify.isEnabled();
-    } catch (e) {}
-    try { return localStorage.getItem('italam_daily_web') !== '0'; } catch (e) { return true; }
-  }
-  function notifyStatus() {
-    try {
-      if (window.AndroidNotify && typeof window.AndroidNotify.status === 'function') {
-        return JSON.parse(window.AndroidNotify.status() || '{}');
-      }
-    } catch (e) {}
-    return null;
-  }
-  function paintNotify() {
-    if (!notifyBtn) return;
-    var on = notifyIsOn();
-    var st = document.getElementById('notify-state');
-    if (st) st.textContent = on ? 'شغال' : 'مقفول';
-    if (on) notifyBtn.classList.remove('off'); else notifyBtn.classList.add('off');
-    /* ١.٢٢ (27): صندوق الحالة — صلاحية/بطارية/آخر محاولة/الجدول الجاي */
-    var s = notifyStatus();
-    function set(id, text, cls) {
-      var el = document.getElementById(id);
-      if (!el) return;
-      el.textContent = text;
-      el.className = cls || '';
-    }
-    if (!s) { set('nb-perm', 'مش متاح في المتصفح'); return; }
-    set('nb-perm', s.canNotify ? 'مسموحة' : 'مرفوضة', s.canNotify ? 'ok' : 'bad');
-    set('nb-batt', s.batteryExempt ? 'مستثنى' : 'مش مستثنى', s.batteryExempt ? 'ok' : 'bad');
-    var res = s.lastResult || '';
-    var map = { 'sent': 'اتبعت', 'test-sent': 'تجربة اتبعتت', 'skipped': 'اتخطى', 'failed': 'فشل', 'rescheduled': 'اتجدول تاني' };
-    var txt = s.lastTryAt ? (s.lastTryAt + ' · ' + (map[res] || res)) : 'لسه مفيش';
-    if (s.lastReason) txt += ' · ' + s.lastReason;
-    set('nb-try', txt, res === 'failed' ? 'bad' : (res ? 'ok' : ''));
-    set('nb-next', s.nextAt || '—');
-  }
-
-  var notifyTest = document.getElementById('menu-notify-test');
-  if (notifyTest) {
-    notifyTest.addEventListener('click', function () {
-      var ok = false;
-      try { ok = !!(window.AndroidNotify && window.AndroidNotify.testNotification && window.AndroidNotify.testNotification()); } catch (e) {}
-      if (!window.AndroidNotify) { toast('التجربة دي في تطبيق الأندرويد'); return; }
-      toast(ok ? 'بعتناه — شوف الإشعارات دلوقتي' : 'مقدرتش أبعت — بص على الصلاحية تحت');
-      setTimeout(paintNotify, 600);
-    });
-  }
-  var nbBtn = document.getElementById('nb-battbtn');
-  if (nbBtn) {
-    nbBtn.addEventListener('click', function () {
-      try {
-        if (window.AndroidNotify && window.AndroidNotify.requestBatteryExemption) window.AndroidNotify.requestBatteryExemption();
-        else toast('ده في تطبيق الأندرويد');
-      } catch (e) {}
-    });
-  }
-  if (notifyBtn) {
-    notifyBtn.addEventListener('click', function () {
-      var next = !notifyIsOn();
-      try {
-        if (window.AndroidNotify && window.AndroidNotify.setEnabled) window.AndroidNotify.setEnabled(next);
-        else localStorage.setItem('italam_daily_web', next ? '1' : '0');
-      } catch (e) {}
-      paintNotify();
-      toast(next ? 'الإشعار اليومي اتفعّل — هيجيلك الساعة ٣ العصر' : 'الإشعار اليومي اتقفل');
-    });
-    paintNotify();
-  }
-
-  /* ١.٢٢: فتح التطبيق على كلمة معيّنة (من الإشعار اليومي) */
-  window.appOpenWord = function (tid, idx) {
-    try {
-      var t = findTopic(tid);
-      if (!t) return;
-      var i = parseInt(idx, 10), it = null, k = 0;
-      if (t.groups) {
-        for (var g = 0; g < t.groups.length && !it; g++) {
-          var items = t.groups[g].items || [];
-          for (var j = 0; j < items.length; j++) { if (k === i) { it = items[j]; break; } k++; }
-        }
-      } else if (t.items && t.items[i]) it = t.items[i];
-      location.hash = '#/t/' + tid;
-      setTimeout(function () {
-        if (!it) return;
-        var w = it.w || '';
-        var rows = document.querySelectorAll('[data-speak]');
-        for (var r = 0; r < rows.length; r++) {
-          if (rows[r].getAttribute('data-speak') === w) {
-            rows[r].scrollIntoView({ block: 'center' });
-            rows[r].classList.add('hl');
-            (function (el) { setTimeout(function () { el.classList.remove('hl'); }, 5000); })(rows[r]);
-            break;
-          }
-        }
-      }, 500);
-    } catch (e) {}
-  };
 
   var chk = document.getElementById('menu-check');
   if (chk) {

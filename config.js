@@ -1,10 +1,12 @@
 /* إعدادات نسخة الويب — نفس بيانات تطبيق الأندرويد */
 window.APP_CONFIG = {
   appName: "إتعلم English",
-  version: "1.17",
+  version: "1.22",
   posthogKey: "",
   posthogHost: "https://us.i.posthog.com",
   tagline: "تعلّم ترجمة الكلمات وطريقة النطق الصحيحة",
+  /* لينك المشاركة: بيتغيّر مكان واحد بس لما يبقى فيه لينك جوجل بلاي */
+  shareUrl: "https://github.com/italam-english/italam-english/releases/latest/download/italam-english.apk",
 
   social: {
     facebook: "https://www.facebook.com/share/1A7QT3Qq2f/",

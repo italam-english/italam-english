@@ -1603,7 +1603,7 @@
   var menuEl = document.getElementById('menu');
   function toggleMenu(open) {
     if (!menuEl) return;
-    if (open) openSheet(menuEl);
+    if (open) { try { paintNotify(); } catch (e) {} openSheet(menuEl); }
     else closeSheet(menuEl);
   }
   if (menuEl) {
@@ -1629,12 +1629,57 @@
     } catch (e) {}
     try { return localStorage.getItem('italam_daily_web') !== '0'; } catch (e) { return true; }
   }
+  function notifyStatus() {
+    try {
+      if (window.AndroidNotify && typeof window.AndroidNotify.status === 'function') {
+        return JSON.parse(window.AndroidNotify.status() || '{}');
+      }
+    } catch (e) {}
+    return null;
+  }
   function paintNotify() {
     if (!notifyBtn) return;
     var on = notifyIsOn();
     var st = document.getElementById('notify-state');
     if (st) st.textContent = on ? 'شغال' : 'مقفول';
     if (on) notifyBtn.classList.remove('off'); else notifyBtn.classList.add('off');
+    /* ١.٢٢ (27): صندوق الحالة — صلاحية/بطارية/آخر محاولة/الجدول الجاي */
+    var s = notifyStatus();
+    function set(id, text, cls) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.className = cls || '';
+    }
+    if (!s) { set('nb-perm', 'مش متاح في المتصفح'); return; }
+    set('nb-perm', s.canNotify ? 'مسموحة' : 'مرفوضة', s.canNotify ? 'ok' : 'bad');
+    set('nb-batt', s.batteryExempt ? 'مستثنى' : 'مش مستثنى', s.batteryExempt ? 'ok' : 'bad');
+    var res = s.lastResult || '';
+    var map = { 'sent': 'اتبعت', 'test-sent': 'تجربة اتبعتت', 'skipped': 'اتخطى', 'failed': 'فشل', 'rescheduled': 'اتجدول تاني' };
+    var txt = s.lastTryAt ? (s.lastTryAt + ' · ' + (map[res] || res)) : 'لسه مفيش';
+    if (s.lastReason) txt += ' · ' + s.lastReason;
+    set('nb-try', txt, res === 'failed' ? 'bad' : (res ? 'ok' : ''));
+    set('nb-next', s.nextAt || '—');
+  }
+
+  var notifyTest = document.getElementById('menu-notify-test');
+  if (notifyTest) {
+    notifyTest.addEventListener('click', function () {
+      var ok = false;
+      try { ok = !!(window.AndroidNotify && window.AndroidNotify.testNotification && window.AndroidNotify.testNotification()); } catch (e) {}
+      if (!window.AndroidNotify) { toast('التجربة دي في تطبيق الأندرويد'); return; }
+      toast(ok ? 'بعتناه — شوف الإشعارات دلوقتي' : 'مقدرتش أبعت — بص على الصلاحية تحت');
+      setTimeout(paintNotify, 600);
+    });
+  }
+  var nbBtn = document.getElementById('nb-battbtn');
+  if (nbBtn) {
+    nbBtn.addEventListener('click', function () {
+      try {
+        if (window.AndroidNotify && window.AndroidNotify.requestBatteryExemption) window.AndroidNotify.requestBatteryExemption();
+        else toast('ده في تطبيق الأندرويد');
+      } catch (e) {}
+    });
   }
   if (notifyBtn) {
     notifyBtn.addEventListener('click', function () {

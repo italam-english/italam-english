@@ -1,7 +1,7 @@
 /* إعدادات نسخة الويب — نفس بيانات تطبيق الأندرويد */
 window.APP_CONFIG = {
   appName: "إتعلم English",
-  version: "1.22",
+  version: "1.23",
   posthogKey: "",
   posthogHost: "https://us.i.posthog.com",
   tagline: "تعلّم ترجمة الكلمات وطريقة النطق الصحيحة",

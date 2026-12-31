@@ -1,8 +1,8 @@
 {
- "versionCode": 29,
- "versionName": "1.23",
+ "versionCode": 30,
+ "versionName": "1.24",
  "apkUrl": "https://github.com/italam-english/italam-english/releases/latest/download/italam-english.apk",
- "apkSha256": "570780e20b75e04f06dd29f31db664bd77efe7fa8c6d969751555078deeb82d9",
+ "apkSha256": "1a3e4655063c8ea9e52d0f3f860b5be7d4c5ef51dcb30bc9676313b860ada891",
  "apkSize": 76696093,
- "notes": "١.٢٣ (versionCode 29): إصلاح اختفاء زرار الصوت — الزرار رجع يظهر لكل الكلمات زي ١.٢١ · زرار «شارك التطبيق» بقى يفتح صفحة التطبيق على جوجل بلاي. مفيش أي تغيير تاني في الشكل أو المحتوى."
+ "notes": "١.٢٤ (versionCode 30): إصلاح الصوت — التطبيق بقى يشغّل ملف الصوت بطريقة تانية لو المشغل الأول فشل، ولو الملف نفسه مش راضي يفتح بيرجع لصوت الجهاز بدل الصمت. الزرار ظاهر في كل الكلمات زي ١.٢٣."
 }

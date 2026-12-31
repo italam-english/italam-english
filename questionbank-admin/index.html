@@ -362,6 +362,10 @@ async function generateCodes(){
     const data={ code:pretty(code), status:"available", type, days, createdAt:serverTimestamp() };
     if(type==="class"){ data.seats=seats; data.teacherEmail=teacherEmail; data.className=className; }
     batch.set(doc(db,"codes",code),data);
+    if(type==="class"){
+      // مستند الفصل نفسه: اسم الفصل والمدرّس والمقاعد (الطلاب بيكتبوا في members)
+      batch.set(doc(db,"classes",code),{ className, teacherEmail, seats, days, createdAt:serverTimestamp() });
+    }
     made.push(pretty(code)); inBatch++;
     if(inBatch===400){ await batch.commit(); batch=writeBatch(db); inBatch=0; }
   }
@@ -383,8 +387,20 @@ async function saveSecret(){
 /* ---------- الفصول ---------- */
 let classes=[];
 
-function loadClasses(){
+async function loadClasses(){
   classes = codes.filter(c=>c.type==="class");
+  // مفيش list على classes: بنجيب كل فصل بالكود بتاعه (doc id = كود الفصل)
+  for(const c of classes){
+    try {
+      const snap = await getDoc(doc(db,"classes",c.id));
+      if(snap.exists()){
+        const v=snap.data();
+        c.className = v.className || c.className;
+        c.seats = v.seats || c.seats;
+        c.teacherEmail = (v.teacherEmail||c.teacherEmail||"").toLowerCase();
+      }
+    } catch(e){ }
+  }
   renderClasses();
 }
 
@@ -454,7 +470,7 @@ onAuthStateChanged(auth, async user=>{
           usedBy:"", usedByName:"", activatedAt:null, expiresAt:null, createdAt:null });
       });
     } catch(e){ }
-    loadClasses();
+    await loadClasses();
     const mine = classes.filter(c=>c.teacherEmail===email);
     if(!mine.length){
       $("gate").classList.remove("hide"); $("app").classList.add("hide");

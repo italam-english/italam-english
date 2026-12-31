@@ -156,7 +156,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, getDocs, doc, getDoc, setDoc, writeBatch, serverTimestamp }
+import { getFirestore, collection, getDocs, doc, getDoc, setDoc, writeBatch, serverTimestamp, query, where }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ---------- إعدادات ---------- */
@@ -443,7 +443,17 @@ onAuthStateChanged(auth, async user=>{
   const isAdmin = !ADMIN_EMAIL || email===ADMIN_EMAIL.toLowerCase();
   if(!isAdmin){
     // مدرّس: يشوف فصوله بس (لو إيميله مربوط بباقة فصل)
-    await loadCodes();
+    codes = [];
+    try {
+      const snap = await getDocs(query(collection(db,"codes"), where("teacherEmail","==",email)));
+      snap.forEach(d=>{
+        const v=d.data();
+        codes.push({ id:d.id, code:v.code||pretty(d.id), status:v.status||"available",
+          type:v.type||"sub", days:v.days||30, seats:v.seats||0,
+          teacherEmail:(v.teacherEmail||"").toLowerCase(), className:v.className||"",
+          usedBy:"", usedByName:"", activatedAt:null, expiresAt:null, createdAt:null });
+      });
+    } catch(e){ }
     loadClasses();
     const mine = classes.filter(c=>c.teacherEmail===email);
     if(!mine.length){

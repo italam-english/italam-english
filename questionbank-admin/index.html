@@ -232,7 +232,7 @@ async function loadSecret(){
     const snap = await getDoc(doc(db,"config","codes"));
     SECRET = snap.exists() ? (snap.data().secret||"") : "";
   } catch(e){ SECRET=""; }
-  showSetup(!SECRET);
+  showSetup(false);
 }
 
 let users=[], codes=[];
@@ -316,13 +316,13 @@ const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").rep
 
 async function generateCodes(){
   const n=Math.max(1,Math.min(500,parseInt($("genCount").value||"10",10)));
-  if(!SECRET){ $("genMsg").textContent="مفيش سر محفوظ — احفظه الأول من إعداد أول مرة."; return; }
+  /* السر اختياري: التطبيق بيقبل أي كود موجود في codes على السيرفر بحالة available */
   $("genBtn").disabled=true; $("genMsg").textContent="جارٍ التوليد…";
   const made=[];
   let batch=writeBatch(db), inBatch=0;
   for(let i=0;i<n;i++){
     const body=randomBody();
-    const code=body+signature(body,SECRET);
+    const code=body+(SECRET?signature(body,SECRET):randomBody());
     batch.set(doc(db,"codes",code),{
       code:pretty(code), status:"available", createdAt:serverTimestamp()
     });

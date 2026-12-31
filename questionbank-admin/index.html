@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بنك الأسئلة — لوحة الإدارة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --primary:#F07C1E; --primary-dark:#D96A12; --bg:#FFFBF4; --card:#fff; --text:#26221E; --muted:#8A8177; --line:#EFE6DA; --ok:#2E7D32; --err:#C62828; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:'Cairo',system-ui,sans-serif; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 20px; display:flex; align-items:center; gap:12px; }
+  header .brand { font-weight:900; font-size:19px; }
+  header .brand .a { color:var(--primary); } header .brand .b { color:#1F9D8B; }
+  header .sub { font-size:12px; color:var(--muted); }
+  header .spacer { flex:1; }
+  main { max-width:1150px; margin:0 auto; padding:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  button { font-family:inherit; font-size:14px; font-weight:700; border:0; border-radius:12px; padding:11px 18px; background:var(--primary); color:#fff; cursor:pointer; }
+  button.soft { background:#FFF0DF; color:var(--primary-dark); }
+  button.ghost { background:#fff; border:1px solid var(--line); color:var(--text); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  input, select { font-family:inherit; font-size:14px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--text); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:10px 8px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--muted); font-weight:700; font-size:12px; }
+  tr:hover td { background:#FFFDF9; }
+  .pill { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11.5px; font-weight:700; }
+  .pill.ok { background:#E7F5EC; color:var(--ok); } .pill.no { background:#F2F0ED; color:var(--muted); }
+  .pill.used { background:#FDECEA; color:var(--err); } .pill.free { background:#FFF0DF; color:var(--primary-dark); }
+  .tabs { display:flex; gap:8px; margin-bottom:14px; }
+  .tabs button { background:#fff; color:var(--text); border:1px solid var(--line); }
+  .tabs button.on { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .muted { color:var(--muted); font-size:12.5px; }
+  .codes { font-family:ui-monospace,monospace; direction:ltr; text-align:left; }
+  #gate { max-width:420px; margin:60px auto; text-align:center; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand"><span class="a">بنك</span> <span class="b">الأسئلة</span></div>
+    <div class="sub">لوحة الإدارة</div>
+  </div>
+  <div class="spacer"></div>
+  <div id="who" class="muted"></div>
+  <button id="signOut" class="ghost hide">خروج</button>
+</header>
+
+<main>
+  <div id="gate" class="card">
+    <h2 style="margin:0 0 8px">دخول الإدارة</h2>
+    <p class="muted">الدخول بحساب جوجل الخاص بمالك التطبيق فقط.</p>
+    <button id="signIn">الدخول بحساب جوجل</button>
+    <p id="gateMsg" class="muted" style="margin-top:14px"></p>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="tabs">
+      <button id="tabUsers" class="on">الحسابات</button>
+      <button id="tabCodes">الأكواد</button>
+    </div>
+
+    <section id="usersView">
+      <div class="card">
+        <div class="row">
+          <input id="qUsers" placeholder="ابحث بالاسم أو الإيميل" style="flex:1;min-width:220px">
+          <select id="fStatus">
+            <option value="">الكل</option>
+            <option value="subscribed">مشترك</option>
+            <option value="free">مجاني</option>
+            <option value="expired">انتهى</option>
+          </select>
+          <button id="reloadUsers" class="soft">تحديث</button>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr>
+            <th>الاسم</th><th>الإيميل</th><th>الحالة</th><th>انتهاء الاشتراك</th>
+            <th>أسئلة</th><th>صح</th><th>غلط</th><th>آخر نشاط</th>
+          </tr></thead>
+          <tbody id="usersBody"><tr><td colspan="8" class="muted">جارٍ التحميل…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="codesView" class="hide">
+      <div class="card">
+        <div class="row">
+          <input id="genCount" type="number" min="1" max="500" value="10" style="width:110px">
+          <button id="genBtn">توليد أكواد</button>
+          <input id="qCodes" placeholder="ابحث بالكود أو المستخدم" style="flex:1;min-width:200px">
+          <select id="fCode">
+            <option value="">الكل</option>
+            <option value="available">غير مستخدم</option>
+            <option value="used">مستخدم</option>
+          </select>
+          <button id="reloadCodes" class="soft">تحديث</button>
+          <button id="copyNew" class="ghost hide">نسخ الأكواد الجديدة</button>
+        </div>
+        <p id="genMsg" class="muted"></p>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>الكود</th><th>الحالة</th><th>استخدمه (uid)</th><th>تاريخ الاستخدام</th><th>تاريخ الانتهاء</th></tr></thead>
+          <tbody id="codesBody"><tr><td colspan="5" class="muted">جارٍ التحميل…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="setupView" class="hide">
+      <div class="card">
+        <h3 style="margin:0 0 8px">إعداد أول مرة</h3>
+        <p class="muted">مفيش سر توليد أكواد محفوظ في قاعدة البيانات. الصق السر مرة واحدة وهيتحفظ في مستند <span class="codes">config/codes</span> ويقرأه منك بعد كده تلقائيًا.</p>
+        <div class="row">
+          <input id="secretInput" placeholder="سر توليد الأكواد" style="flex:1;min-width:260px">
+          <button id="saveSecret">حفظ السر</button>
+        </div>
+        <p id="secretMsg" class="muted"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, doc, getDoc, setDoc, writeBatch, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ---------- إعدادات ---------- */
+const firebaseConfig = {
+  apiKey: "AIzaSyBTlQF-kka9qymdluJn62Li5JT9wfKSXO4",
+  authDomain: "questionbank-8e770.firebaseapp.com",
+  projectId: "questionbank-8e770"
+};
+const ADMIN_EMAIL = "gimypop2@gmail.com";   // إيميل جمال بس
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+/* ---------- توليد الأكواد (نفس خوارزمية التطبيق) ---------- */
+const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+const rr=(x,n)=>((x>>>n)|(x<<(32-n)));
+function sha256(bytes){
+  const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const l=bytes.length, total=Math.ceil((l+9)/64)*64, m=new Uint8Array(total);
+  m.set(bytes); m[l]=0x80;
+  const bitLen=l*8;
+  m[total-1]=(bitLen>>>0)&0xff; m[total-2]=(bitLen>>>8)&0xff; m[total-3]=(bitLen>>>16)&0xff; m[total-4]=(bitLen>>>24)&0xff;
+  const w=new Array(64);
+  for(let i=0;i<total;i+=64){
+    for(let t=0;t<16;t++) w[t]=(m[i+t*4]<<24)|(m[i+t*4+1]<<16)|(m[i+t*4+2]<<8)|m[i+t*4+3];
+    for(let t=16;t<64;t++){
+      const s0=rr(w[t-15],7)^rr(w[t-15],18)^(w[t-15]>>>3);
+      const s1=rr(w[t-2],17)^rr(w[t-2],19)^(w[t-2]>>>10);
+      w[t]=(w[t-16]+s0+w[t-7]+s1)|0;
+    }
+    let [a,b,c,d,e,f,g,h]=H;
+    for(let t=0;t<64;t++){
+      const S1=rr(e,6)^rr(e,11)^rr(e,25), ch=(e&f)^((~e)&g);
+      const t1=(h+S1+ch+K[t]+w[t])|0;
+      const S0=rr(a,2)^rr(a,13)^rr(a,22), maj=(a&b)^(a&c)^(b&c);
+      const t2=(S0+maj)|0;
+      h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0; H[1]=(H[1]+b)|0; H[2]=(H[2]+c)|0; H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0;
+  }
+  const out=new Uint8Array(32);
+  for(let i=0;i<8;i++){ out[i*4]=(H[i]>>>24)&0xff; out[i*4+1]=(H[i]>>>16)&0xff; out[i*4+2]=(H[i]>>>8)&0xff; out[i*4+3]=H[i]&0xff; }
+  return out;
+}
+const utf8=s=>new TextEncoder().encode(s);
+const concat=(a,b)=>{ const o=new Uint8Array(a.length+b.length); o.set(a); o.set(b,a.length); return o; };
+function hmac(key,msg){
+  let k=utf8(key); if(k.length>64) k=sha256(k);
+  const block=new Uint8Array(64); block.set(k);
+  const ipad=new Uint8Array(64), opad=new Uint8Array(64);
+  for(let i=0;i<64;i++){ ipad[i]=block[i]^0x36; opad[i]=block[i]^0x5c; }
+  return sha256(concat(opad, sha256(concat(ipad, utf8(msg)))));
+}
+const ALPHABET="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const BODY_ALPHABET="23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+function base32(bytes){
+  let bits=0,buf=0,out="";
+  for(let i=0;i<bytes.length;i++){
+    buf=(buf<<8)|bytes[i]; bits+=8;
+    while(bits>=5){ out+=ALPHABET.charAt((buf>>(bits-5))&31); bits-=5; }
+  }
+  if(bits>0) out+=ALPHABET.charAt((buf<<(5-bits))&31);
+  return out;
+}
+const signature=(body,secret)=>base32(hmac(secret,body)).substring(0,10);
+function randomBody(){
+  let s=""; const a=new Uint8Array(10); crypto.getRandomValues(a);
+  for(let i=0;i<10;i++) s+=BODY_ALPHABET.charAt(a[i]%BODY_ALPHABET.length);
+  return s;
+}
+const pretty=c=>{ let o=""; for(let i=0;i<c.length;i++){ if(i>0&&i%5===0) o+="-"; o+=c.charAt(i); } return o; };
+
+/* ---------- أدوات ---------- */
+const $=id=>document.getElementById(id);
+const fmt=ts=>{
+  if(!ts) return "—";
+  let d;
+  if(typeof ts==="number") d=new Date(ts);
+  else if(ts.seconds) d=new Date(ts.seconds*1000);
+  else d=new Date(ts);
+  if(isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("ar-EG",{year:"numeric",month:"long",day:"numeric"});
+};
+let SECRET="";
+
+function showSetup(show){ $("setupView").classList.toggle("hide", !show); }
+
+async function loadSecret(){
+  try {
+    const snap = await getDoc(doc(db,"config","codes"));
+    SECRET = snap.exists() ? (snap.data().secret||"") : "";
+  } catch(e){ SECRET=""; }
+  showSetup(!SECRET);
+}
+
+let users=[], codes=[];
+
+async function loadUsers(){
+  $("usersBody").innerHTML='<tr><td colspan="8" class="muted">جارٍ التحميل…</td></tr>';
+  const snap = await getDocs(collection(db,"users"));
+  users=[];
+  snap.forEach(d=>{
+    const v=d.data();
+    users.push({
+      name:v.name||"", email:v.email||"",
+      total:v.answered||0, correct:v.correct||0, wrong:v.wrong||0,
+      lastActive:v.lastActive||null,
+      status:v.status||"free",
+      expiresAt:v.expiresAt||null
+    });
+  });
+  users.sort((a,b)=>(b.total||0)-(a.total||0));
+  renderUsers();
+}
+
+function renderUsers(){
+  const q=($("qUsers").value||"").toLowerCase().trim();
+  const f=$("fStatus").value;
+  const now=Date.now();
+  const rows=users.filter(u=>{
+    if(q && !(u.name.toLowerCase().includes(q)||u.email.toLowerCase().includes(q))) return false;
+    const exp = u.expiresAt ? Number(u.expiresAt) : 0;
+    const active = exp > now;
+    const st = active ? "subscribed" : (u.status==="subscribed" ? "expired" : "free");
+    u._st = st;
+    if(f && f!==st) return false;
+    return true;
+  });
+  if(!rows.length){ $("usersBody").innerHTML='<tr><td colspan="8" class="muted">مفيش حسابات مطابقة.</td></tr>'; return; }
+  $("usersBody").innerHTML=rows.map(u=>{
+    const pill = u._st==="subscribed" ? '<span class="pill ok">مشترك</span>'
+      : u._st==="expired" ? '<span class="pill used">انتهى</span>'
+      : '<span class="pill free">مجاني</span>';
+    return `<tr><td>${esc(u.name)}</td><td class="codes">${esc(u.email)}</td><td>${pill}</td>
+      <td>${u.expiresAt?fmt(u.expiresAt):"—"}</td><td>${u.total}</td><td>${u.correct}</td>
+      <td>${u.wrong}</td><td>${fmt(u.lastActive)}</td></tr>`;
+  }).join("");
+}
+
+async function loadCodes(){
+  $("codesBody").innerHTML='<tr><td colspan="5" class="muted">جارٍ التحميل…</td></tr>';
+  const snap = await getDocs(collection(db,"codes"));
+  codes=[];
+  snap.forEach(d=>{
+    const v=d.data();
+    codes.push({
+      id:d.id, code:v.code||pretty(d.id), status:v.status||"available",
+      usedBy:v.usedByUid||"", usedByName:v.usedByName||"",
+      activatedAt:v.activatedAt||null, expiresAt:v.expiresAt||null, createdAt:v.createdAt||null
+    });
+  });
+  codes.sort((a,b)=>String(b.createdAt&&b.createdAt.seconds||0).localeCompare(String(a.createdAt&&a.createdAt.seconds||0)));
+  renderCodes();
+}
+
+function renderCodes(){
+  const q=($("qCodes").value||"").toLowerCase().trim();
+  const f=$("fCode").value;
+  const rows=codes.filter(c=>{
+    if(f && c.status!==f) return false;
+    if(q && !(c.code.toLowerCase().includes(q)||(c.usedBy||"").toLowerCase().includes(q)||(c.usedByName||"").toLowerCase().includes(q))) return false;
+    return true;
+  });
+  if(!rows.length){ $("codesBody").innerHTML='<tr><td colspan="5" class="muted">مفيش أكواد مطابقة.</td></tr>'; return; }
+  $("codesBody").innerHTML=rows.map(c=>{
+    const pill = c.status==="used" ? '<span class="pill used">مستخدم</span>' : '<span class="pill ok">غير مستخدم</span>';
+    return `<tr><td class="codes">${esc(c.code)}</td><td>${pill}</td>
+      <td class="codes">${esc(c.usedByName||c.usedBy||"—")}</td><td>${c.activatedAt?fmt(c.activatedAt):"—"}</td>
+      <td>${c.expiresAt?fmt(c.expiresAt):"—"}</td></tr>`;
+  }).join("");
+}
+
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+async function generateCodes(){
+  const n=Math.max(1,Math.min(500,parseInt($("genCount").value||"10",10)));
+  if(!SECRET){ $("genMsg").textContent="مفيش سر محفوظ — احفظه الأول من إعداد أول مرة."; return; }
+  $("genBtn").disabled=true; $("genMsg").textContent="جارٍ التوليد…";
+  const made=[];
+  let batch=writeBatch(db), inBatch=0;
+  for(let i=0;i<n;i++){
+    const body=randomBody();
+    const code=body+signature(body,SECRET);
+    batch.set(doc(db,"codes",code),{
+      code:pretty(code), status:"available", createdAt:serverTimestamp()
+    });
+    made.push(pretty(code)); inBatch++;
+    if(inBatch===400){ await batch.commit(); batch=writeBatch(db); inBatch=0; }
+  }
+  if(inBatch) await batch.commit();
+  $("genMsg").textContent=`تم توليد ${made.length} كود.`;
+  $("copyNew").classList.remove("hide");
+  $("copyNew").onclick=()=>navigator.clipboard.writeText(made.join("\n")).then(()=>{$("genMsg").textContent="اتنسخوا.";});
+  $("genBtn").disabled=false;
+  loadCodes();
+}
+
+async function saveSecret(){
+  const v=($("secretInput").value||"").trim();
+  if(!v){ $("secretMsg").textContent="اكتب السر الأول."; return; }
+  await setDoc(doc(db,"config","codes"),{secret:v});
+  SECRET=v; $("secretMsg").textContent="اتحفظ."; showSetup(false);
+}
+
+/* ---------- الدخول ---------- */
+$("signIn").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{
+  $("gateMsg").textContent="فشل الدخول: "+e.message;
+});
+$("signOut").onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth, async user=>{
+  if(!user){ $("gate").classList.remove("hide"); $("app").classList.add("hide"); $("signOut").classList.add("hide"); $("who").textContent=""; return; }
+  const email=(user.email||"").toLowerCase();
+  $("who").textContent=email;
+  if(ADMIN_EMAIL && email!==ADMIN_EMAIL.toLowerCase()){
+    $("gate").classList.remove("hide"); $("app").classList.add("hide");
+    $("gateMsg").textContent="الحساب ده مش حساب الإدارة. سجّل خروج وادخل بحساب المالك.";
+    $("signOut").classList.remove("hide");
+    return;
+  }
+  $("gate").classList.add("hide"); $("app").classList.remove("hide"); $("signOut").classList.remove("hide");
+  await loadSecret();
+  loadUsers(); loadCodes();
+});
+
+$("tabUsers").onclick=()=>{ $("tabUsers").classList.add("on"); $("tabCodes").classList.remove("on");
+  $("usersView").classList.remove("hide"); $("codesView").classList.add("hide"); };
+$("tabCodes").onclick=()=>{ $("tabCodes").classList.add("on"); $("tabUsers").classList.remove("on");
+  $("codesView").classList.remove("hide"); $("usersView").classList.add("hide"); };
+$("reloadUsers").onclick=loadUsers;
+$("reloadCodes").onclick=loadCodes;
+$("genBtn").onclick=generateCodes;
+$("saveSecret").onclick=saveSecret;
+$("qUsers").oninput=renderUsers; $("fStatus").onchange=renderUsers;
+$("qCodes").oninput=renderCodes; $("fCode").onchange=renderCodes;
+</script>
+</body>
+</html>

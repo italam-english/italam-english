@@ -62,6 +62,7 @@
     <div class="tabs">
       <button id="tabUsers" class="on">الحسابات</button>
       <button id="tabCodes">الأكواد</button>
+      <button id="tabClasses">الفصول</button>
     </div>
 
     <section id="usersView">
@@ -91,7 +92,16 @@
     <section id="codesView" class="hide">
       <div class="card">
         <div class="row">
-          <input id="genCount" type="number" min="1" max="500" value="10" style="width:110px">
+          <select id="genType">
+            <option value="sub">اشتراك شهري — ٥٠ جنيه</option>
+            <option value="exam">باقة امتحان — ٣٠ جنيه</option>
+            <option value="class">باقة فصل (مدرّس) — ٣٠٠ جنيه</option>
+          </select>
+          <input id="genDays" type="number" min="1" max="400" value="30" style="width:95px" title="عدد الأيام">
+          <input id="genSeats" type="number" min="1" max="200" value="30" style="width:95px" title="عدد المقاعد">
+          <input id="genTeacher" placeholder="إيميل المدرّس (للفصل)" style="min-width:200px">
+          <input id="genClassName" placeholder="اسم الفصل (للفصل)" style="min-width:150px">
+          <input id="genCount" type="number" min="1" max="500" value="10" style="width:95px">
           <button id="genBtn">توليد أكواد</button>
           <input id="qCodes" placeholder="ابحث بالكود أو المستخدم" style="flex:1;min-width:200px">
           <select id="fCode">
@@ -106,10 +116,26 @@
       </div>
       <div class="card">
         <table>
-          <thead><tr><th>الكود</th><th>الحالة</th><th>استخدمه (uid)</th><th>تاريخ الاستخدام</th><th>تاريخ الانتهاء</th></tr></thead>
+          <thead><tr><th>الكود</th><th>النوع</th><th>الحالة</th><th>استخدمه (uid)</th><th>تاريخ الاستخدام</th><th>تاريخ الانتهاء</th></tr></thead>
           <tbody id="codesBody"><tr><td colspan="5" class="muted">جارٍ التحميل…</td></tr></tbody>
         </table>
       </div>
+    </section>
+
+    <section id="classesView" class="hide">
+      <div class="card">
+        <div class="row">
+          <button id="reloadClasses" class="soft">تحديث</button>
+          <span class="muted">اضغط على اسم الفصل لعرض طلابه ودرجاتهم.</span>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>الفصل</th><th>الكود</th><th>المدرّس</th><th>المقاعد المستخدمة</th><th>عدد الطلاب</th></tr></thead>
+          <tbody id="classesBody"><tr><td colspan="5" class="muted">جارٍ التحميل…</td></tr></tbody>
+        </table>
+      </div>
+      <div id="classDetail"></div>
     </section>
 
     <section id="setupView" class="hide">
@@ -280,7 +306,7 @@ function renderUsers(){
 }
 
 async function loadCodes(){
-  $("codesBody").innerHTML='<tr><td colspan="5" class="muted">جارٍ التحميل…</td></tr>';
+  $("codesBody").innerHTML='<tr><td colspan="6" class="muted">جارٍ التحميل…</td></tr>';
   const snap = await getDocs(collection(db,"codes"));
   codes=[];
   snap.forEach(d=>{
@@ -288,7 +314,9 @@ async function loadCodes(){
     codes.push({
       id:d.id, code:v.code||pretty(d.id), status:v.status||"available",
       usedBy:v.usedByUid||"", usedByName:v.usedByName||"",
-      activatedAt:v.activatedAt||null, expiresAt:v.expiresAt||null, createdAt:v.createdAt||null
+      activatedAt:v.activatedAt||null, expiresAt:v.expiresAt||null, createdAt:v.createdAt||null,
+      type:v.type||"sub", days:v.days||30, seats:v.seats||0,
+      teacherEmail:(v.teacherEmail||"").toLowerCase(), className:v.className||""
     });
   });
   codes.sort((a,b)=>String(b.createdAt&&b.createdAt.seconds||0).localeCompare(String(a.createdAt&&a.createdAt.seconds||0)));
@@ -303,10 +331,12 @@ function renderCodes(){
     if(q && !(c.code.toLowerCase().includes(q)||(c.usedBy||"").toLowerCase().includes(q)||(c.usedByName||"").toLowerCase().includes(q))) return false;
     return true;
   });
-  if(!rows.length){ $("codesBody").innerHTML='<tr><td colspan="5" class="muted">مفيش أكواد مطابقة.</td></tr>'; return; }
+  if(!rows.length){ $("codesBody").innerHTML='<tr><td colspan="6" class="muted">مفيش أكواد مطابقة.</td></tr>'; return; }
+  const typeName=t=>t==="class"?"فصل":t==="exam"?"باقة امتحان":"اشتراك";
   $("codesBody").innerHTML=rows.map(c=>{
     const pill = c.status==="used" ? '<span class="pill used">مستخدم</span>' : '<span class="pill ok">غير مستخدم</span>';
-    return `<tr><td class="codes">${esc(c.code)}</td><td>${pill}</td>
+    const tn = c.type==="class" && c.className ? `${typeName(c.type)} · ${esc(c.className)}` : typeName(c.type);
+    return `<tr><td class="codes">${esc(c.code)}</td><td>${tn}</td><td>${pill}</td>
       <td class="codes">${esc(c.usedByName||c.usedBy||"—")}</td><td>${c.activatedAt?fmt(c.activatedAt):"—"}</td>
       <td>${c.expiresAt?fmt(c.expiresAt):"—"}</td></tr>`;
   }).join("");
@@ -318,23 +348,29 @@ async function generateCodes(){
   const n=Math.max(1,Math.min(500,parseInt($("genCount").value||"10",10)));
   /* السر اختياري: التطبيق بيقبل أي كود موجود في codes على السيرفر بحالة available */
   $("genBtn").disabled=true; $("genMsg").textContent="جارٍ التوليد…";
+  const type=$("genType").value;
+  const days=Math.max(1,Math.min(400,parseInt($("genDays").value||"30",10)));
+  const seats=Math.max(1,Math.min(200,parseInt($("genSeats").value||"30",10)));
+  const teacherEmail=($("genTeacher").value||"").trim().toLowerCase();
+  const className=($("genClassName").value||"").trim();
+  if(type==="class" && !teacherEmail){ $("genMsg").textContent="اكتب إيميل المدرّس لباقة الفصل."; $("genBtn").disabled=false; return; }
   const made=[];
   let batch=writeBatch(db), inBatch=0;
   for(let i=0;i<n;i++){
     const body=randomBody();
     const code=body+(SECRET?signature(body,SECRET):randomBody());
-    batch.set(doc(db,"codes",code),{
-      code:pretty(code), status:"available", createdAt:serverTimestamp()
-    });
+    const data={ code:pretty(code), status:"available", type, days, createdAt:serverTimestamp() };
+    if(type==="class"){ data.seats=seats; data.teacherEmail=teacherEmail; data.className=className; }
+    batch.set(doc(db,"codes",code),data);
     made.push(pretty(code)); inBatch++;
     if(inBatch===400){ await batch.commit(); batch=writeBatch(db); inBatch=0; }
   }
   if(inBatch) await batch.commit();
-  $("genMsg").textContent=`تم توليد ${made.length} كود.`;
+  $("genMsg").textContent=`تم توليد ${made.length} كود (${type==="class"?"فصل":type==="exam"?"باقة امتحان":"اشتراك"}).`;
   $("copyNew").classList.remove("hide");
   $("copyNew").onclick=()=>navigator.clipboard.writeText(made.join("\n")).then(()=>{$("genMsg").textContent="اتنسخوا.";});
   $("genBtn").disabled=false;
-  loadCodes();
+  loadCodes().then(loadClasses);
 }
 
 async function saveSecret(){
@@ -342,6 +378,56 @@ async function saveSecret(){
   if(!v){ $("secretMsg").textContent="اكتب السر الأول."; return; }
   await setDoc(doc(db,"config","codes"),{secret:v});
   SECRET=v; $("secretMsg").textContent="اتحفظ."; showSetup(false);
+}
+
+/* ---------- الفصول ---------- */
+let classes=[];
+
+function loadClasses(){
+  classes = codes.filter(c=>c.type==="class");
+  renderClasses();
+}
+
+function renderClasses(){
+  if(!classes.length){ $("classesBody").innerHTML='<tr><td colspan="5" class="muted">مفيش فصول لسه. ولّد كود بنوع «باقة فصل».</td></tr>'; return; }
+  $("classesBody").innerHTML=classes.map(c=>`
+    <tr style="cursor:pointer" data-code="${esc(c.id)}">
+      <td><b>${esc(c.className||"فصل بدون اسم")}</b></td>
+      <td class="codes">${esc(c.code)}</td>
+      <td class="codes">${esc(c.teacherEmail||"—")}</td>
+      <td>${c.seats||0}</td>
+      <td><span class="pill free" id="cnt-${esc(c.id)}">اضغط</span></td>
+    </tr>`).join("");
+  document.querySelectorAll("#classesBody tr").forEach(tr=>{
+    tr.onclick=()=>showClass(tr.getAttribute("data-code"));
+  });
+}
+
+async function showClass(code){
+  const c = classes.find(x=>x.id===code);
+  if(!c) return;
+  $("classDetail").innerHTML='<div class="card"><p class="muted">جارٍ تحميل طلاب الفصل…</p></div>';
+  let rows=[];
+  try {
+    const snap = await getDocs(collection(db,"classes",code,"members"));
+    snap.forEach(d=>{
+      const v=d.data();
+      rows.push({ name:v.name||"", answered:v.answered||0, correct:v.correct||0, lastActive:v.lastActive||null,
+                  joinedAt:v.joinedAt||null });
+    });
+  } catch(e){ }
+  rows.sort((a,b)=>(b.correct||0)-(a.correct||0));
+  const cntEl=document.getElementById("cnt-"+code);
+  if(cntEl) cntEl.textContent = rows.length + " / " + (c.seats||0);
+  const pct=r=>r.answered?Math.round(100*r.correct/r.answered):0;
+  $("classDetail").innerHTML = `<div class="card">
+    <h3 style="margin:0 0 6px">${esc(c.className||"فصل")} — ${esc(c.code)}</h3>
+    <p class="muted">المدرّس: ${esc(c.teacherEmail||"—")} · المقاعد: ${rows.length} / ${c.seats||0}</p>
+    <table><thead><tr><th>الطالب</th><th>حلّ</th><th>صح</th><th>النسبة</th><th>آخر نشاط</th><th>تاريخ الانضمام</th></tr></thead>
+    <tbody>${rows.length?rows.map(r=>`<tr><td>${esc(r.name||"—")}</td><td>${r.answered}</td><td>${r.correct}</td>
+      <td>${pct(r)}%</td><td>${fmt(r.lastActive)}</td><td>${fmt(r.joinedAt)}</td></tr>`).join("")
+      :'<tr><td colspan="6" class="muted">مفيش طلاب انضموا للفصل لسه.</td></tr>'}</tbody></table>
+  </div>`;
 }
 
 /* ---------- الدخول ---------- */
@@ -354,21 +440,44 @@ onAuthStateChanged(auth, async user=>{
   if(!user){ $("gate").classList.remove("hide"); $("app").classList.add("hide"); $("signOut").classList.add("hide"); $("who").textContent=""; return; }
   const email=(user.email||"").toLowerCase();
   $("who").textContent=email;
-  if(ADMIN_EMAIL && email!==ADMIN_EMAIL.toLowerCase()){
-    $("gate").classList.remove("hide"); $("app").classList.add("hide");
-    $("gateMsg").textContent="الحساب ده مش حساب الإدارة. سجّل خروج وادخل بحساب المالك.";
-    $("signOut").classList.remove("hide");
+  const isAdmin = !ADMIN_EMAIL || email===ADMIN_EMAIL.toLowerCase();
+  if(!isAdmin){
+    // مدرّس: يشوف فصوله بس (لو إيميله مربوط بباقة فصل)
+    await loadCodes();
+    loadClasses();
+    const mine = classes.filter(c=>c.teacherEmail===email);
+    if(!mine.length){
+      $("gate").classList.remove("hide"); $("app").classList.add("hide");
+      $("gateMsg").textContent="الحساب ده مش حساب إدارة ولا مربوط بفصل. كلّم الإدارة.";
+      $("signOut").classList.remove("hide");
+      return;
+    }
+    $("gate").classList.add("hide"); $("app").classList.remove("hide"); $("signOut").classList.remove("hide");
+    $("tabUsers").classList.add("hide"); $("tabCodes").classList.add("hide");
+    $("usersView").classList.add("hide"); $("codesView").classList.add("hide");
+    $("classesView").classList.remove("hide");
+    $("tabClasses").classList.add("on");
+    renderClasses();
     return;
   }
   $("gate").classList.add("hide"); $("app").classList.remove("hide"); $("signOut").classList.remove("hide");
   await loadSecret();
-  loadUsers(); loadCodes();
+  loadUsers();
+  await loadCodes();
+  loadClasses();
 });
 
 $("tabUsers").onclick=()=>{ $("tabUsers").classList.add("on"); $("tabCodes").classList.remove("on");
-  $("usersView").classList.remove("hide"); $("codesView").classList.add("hide"); };
+  $("tabClasses").classList.remove("on");
+  $("usersView").classList.remove("hide"); $("codesView").classList.add("hide"); $("classesView").classList.add("hide"); };
 $("tabCodes").onclick=()=>{ $("tabCodes").classList.add("on"); $("tabUsers").classList.remove("on");
-  $("codesView").classList.remove("hide"); $("usersView").classList.add("hide"); };
+  $("tabClasses").classList.remove("on");
+  $("codesView").classList.remove("hide"); $("usersView").classList.add("hide"); $("classesView").classList.add("hide"); };
+$("tabClasses").onclick=()=>{ $("tabClasses").classList.add("on"); $("tabUsers").classList.remove("on");
+  $("tabCodes").classList.remove("on");
+  $("classesView").classList.remove("hide"); $("usersView").classList.add("hide"); $("codesView").classList.add("hide");
+  loadClasses(); };
+$("reloadClasses").onclick=()=>{ loadCodes().then(loadClasses); };
 $("reloadUsers").onclick=loadUsers;
 $("reloadCodes").onclick=loadCodes;
 $("genBtn").onclick=generateCodes;
